@@ -48,6 +48,7 @@ export async function initializeFirebase(config, version, callbacks) {
     // dall'app nella chiave separata per UID, non in una cache IndexedDB condivisa.
     db = firestoreSdk.getFirestore(app);
 
+    await auth.authStateReady();
     firebaseReady = true;
     authSdk.onAuthStateChanged(auth, function (user) {
       currentUser = user;
@@ -92,6 +93,11 @@ export function signOutCurrentUser() {
 export function saveUserData(data) {
   if (!firebaseReady || !userDocument || !currentUser) return Promise.resolve();
   return firestoreSdk.setDoc(userDocument, data);
+}
+
+export function refreshUserData() {
+  if (!userDocument || deletingAccount) return Promise.reject(new Error('Registro cloud indisponibile.'));
+  return firestoreSdk.getDocFromServer(userDocument);
 }
 
 /**

@@ -1,14 +1,16 @@
+import {resolveSubject} from './subject-names.js';
 /** Avvio dell'app: stato, coordinamento schermate, form ed eventi UI. */
 import {FIREBASE_CONFIG, FB_VERSION} from './firebase-config.js';
 import {TYPES, defaultState, normalize} from './data.js';
-import {applyPreferences} from './preferences.js';
-import {welcome,showPrivacy,openEmail} from './dialogs.js';
+import {applyPreferences,read,remember} from './preferences.js';
+import {welcome,showPrivacy,privacyKey} from './dialogs.js';
+import {clipboardImage,duplicateReasons,openScreenshot} from './screenshot.js';
 import {parseGrade} from './calculations.js';
 import {newId, $, esc, f2, cls, todayISO} from './utils.js';
 import {store} from './store.js';
 import {drawChart, resetCharts} from './charts.js';
 import {setTheme, initTheme} from './theme.js';
-import {initializeFirebase, isFirebaseReady, signInWithGoogle, signOutCurrentUser, saveUserData, deleteCurrentAccount, isDeletingAccount, wasDocumentDeletedOnLastAttempt} from './firebase.js';
+import {initializeFirebase, isFirebaseReady, signInWithGoogle, signOutCurrentUser, emailAccount, refreshUserData, saveUserData, deleteCurrentAccount, isDeletingAccount, wasDocumentDeletedOnLastAttempt} from './firebase.js';
 import {emptyCard, rowHTML, viewOverview, afterOverview, viewSubject, afterSubject, viewGrades, viewSim, simOut, wiOut, viewSettings, viewReportCard} from './pages.js';
 
 const LS_KEY = 'registro-voti-v1';
@@ -37,6 +39,7 @@ const initialState = localLoad();
 const state = initialState ? normalize(initialState) : defaultState();
 store.state = state;
 
+let connectingAccount=false;
 let saving = false;
 let pending = false;
 let saveTimer = null;
@@ -44,6 +47,52 @@ let syncTimer = null;
 let syncMode = 'connecting';
 let user = null;
 let deletingLocally = false;
+let privacyRead = read(privacyKey,'')==='ok';
+let authenticating = false;
+let restoringSession = false;
+const loginPage = $('#loginPage');
+const emailForm = $('#emailForm');
+
+function renderLoginControls(message) {
+  const ready = privacyRead && isFirebaseReady();
+  const disabled = !ready || connectingAccount || authenticating;
+  emailForm.querySelector('fieldset').disabled = disabled;
+  loginPage.querySelector('[data-a="signin"]').disabled = disabled;
+  loginPage.querySelector('[data-a="retrylogin"]').hidden = !privacyRead || ready || connectingAccount;
+  loginPage.querySelector('[data-a="guest"]').disabled = authenticating || (connectingAccount && restoringSession);
+  if (message !== undefined) $('#loginStatus').textContent = message;
+}
+
+function setLogin(visible) {
+  loginPage.hidden = !visible;
+  $('.rail').hidden = $('.wrap').hidden = visible;
+  document.body.classList.toggle('login-active',visible);
+  if (visible) {
+    privacyRead ||= read(privacyKey,'')==='ok';
+    renderLoginControls(privacyRead ? '' : 'Conferma la lettura dell’informativa per accedere.');
+    $('#loginTitle').focus();
+    if (privacyRead) initDb();
+  }
+}
+
+async function authenticate(operation) {
+  if (!privacyRead || !isFirebaseReady() || connectingAccount || authenticating || loginPage.hidden) return;
+  authenticating = true;
+  renderLoginControls('Operazione in corso…');
+  try { renderLoginControls(await operation() || ''); }
+  catch (error) {
+    const messages = {
+      'auth/weak-password':'Scegli una password più robusta.',
+      'auth/operation-not-allowed':'Questo metodo di accesso non è abilitato.',
+      'auth/popup-blocked':'Consenti le finestre popup e riprova.',
+      'auth/popup-closed-by-user':'Accesso interrotto.'
+    };
+    renderLoginControls(messages[error.code] || 'Operazione non riuscita. Controlla i dati e la connessione.');
+  } finally {
+    authenticating = false;
+    renderLoginControls();
+  }
+}
 
 function setSync(mode) {
   syncMode = mode;
@@ -76,24 +125,26 @@ store.storageText = storageText;
 function renderAcct() {
   const element = $('#acct');
   if (!element) return;
-  if (!isFirebaseReady()) { element.innerHTML = ''; return; }
   element.innerHTML = user
     ? '<button class="btn" type="button" data-a="signout" title="' + esc(user.email || '') + '">Esci</button>'
-    : '<button class="btn" type="button" data-a="signin">Accedi con Google</button> <button class="btn" data-a="email">Accedi con email</button>';
+    : '<button class="btn" type="button" data-a="connect">Accedi</button>';
 }
 
 function flush() {
   if (!user || !isFirebaseReady() || isDeletingAccount()) return;
   if (saving) { pending = true; return; }
   saving = true;
+  const session = user;
   setSync('busy');
   (function saveLoop() {
     pending = false;
     saveUserData(JSON.parse(JSON.stringify(state))).then(function () {
+      if (user !== session) return;
       if (pending) return saveLoop();
       saving = false;
       setSync('ok');
     }).catch(function () {
+      if (user !== session) return;
       saving = false;
       setSync('err');
     });
@@ -131,35 +182,77 @@ function onRemote(snapshot) {
 }
 
 function onUserChanged(nextUser) {
+  const previous = user;
   clearTimeout(saveTimer);
   clearTimeout(syncTimer);
   saving = false;
   pending = false;
+  if (previous?.uid !== nextUser?.uid) {
+    $('dialog[data-screenshot]')?.close();
+    closeForm();
+    Object.assign(ui,{confirmDel:null,confirmClear:false,confirmAccountDelete:false,pendingImport:null,
+      subject:null,fSubject:'',fType:'',lastSubject:null,simSubject:null,wiSubject:null});
+  }
   user = nextUser;
   store.user = nextUser;
+  if (privacyRead || !nextUser) remember('resume-account',nextUser?'yes':'no');
   currentStorageKey = LS_KEY + (nextUser ? ':user:' + nextUser.uid : ':guest');
   const cached = localLoad();
   replaceState(cached ? normalize(cached) : defaultState());
   renderAcct();
   renderAll();
   if (nextUser) {
+    emailForm.reset();
+    updateEmailMode();
+    setLogin(false);
+    welcome(()=>go('impostazioni'));
     setSync('connecting');
     syncTimer = setTimeout(() => setSync('late'), 10000);
   } else {
     setSync('signedout');
+    if (previous) setLogin(true);
   }
 }
 
 function initDb() {
+  if(!privacyRead || connectingAccount || isFirebaseReady()) return;
+  restoringSession = read('resume-account','no')==='yes';
+  connectingAccount=true;
+  renderLoginControls('Connessione…');
   initializeFirebase(FIREBASE_CONFIG, FB_VER, {
     onUser: onUserChanged,
     onSnapshot: onRemote,
     onStatus: setSync
+  }).then(()=>{
+    renderLoginControls(isFirebaseReady() ? '' : 'Accesso online non configurato.');
   }).catch(function () {
     setSync('local');
-    renderAcct();
+    renderLoginControls('Connessione account non riuscita. Puoi riprovare.');
+  }).finally(()=>{
+    connectingAccount=false;
+    restoringSession=false;
+    renderLoginControls();
   });
 }
+
+function updateEmailMode() {
+  const {mode,password} = emailForm.elements;
+  password.required = mode.value !== 'reset';
+  password.closest('.field').hidden = !password.required;
+  password.autocomplete = mode.value === 'register' ? 'new-password' : 'current-password';
+  emailForm.querySelector('[type=submit]').textContent = mode.value==='login' ? 'Accedi con email' : mode.selectedOptions[0].text;
+}
+emailForm.elements.mode.addEventListener('change',updateEmailMode);
+emailForm.addEventListener('submit',e=>{
+  e.preventDefault();
+  const {mode,email,password}=emailForm.elements;
+  authenticate(async ()=>{
+    const task=mode.value;
+    await emailAccount(task,email.value.trim(),password.value);
+    password.value='';
+    if (task==='reset') return 'Se l’indirizzo è registrato, controlla la tua posta.';
+  });
+});
 
 const ui = {tab:'panoramica',period:'all',subject:null,fSubject:'',fType:'',confirmDel:null,confirmClear:false,confirmAccountDelete:false,pendingImport:null,editId:null,formOpen:false,lastSubject:null,simGoal:'subject',simSubject:null,simTarget:6,wiSubject:null,wiGrade:'7'};
 store.ui = ui;
@@ -168,7 +261,7 @@ function openForm(id,subject){
   ui.editId=id||null; ui.formOpen=true;
   var g=id?state.grades.filter(function(x){return x.id===id;})[0]:null;
   var sel=g?g.subject:(subject||ui.lastSubject||ui.subject||state.subjects[0]);
-  var h='<form id="gradeForm" class="card panel" novalidate><div class="panel-head"><h2>'+(g?'Modifica voto':'Nuovo voto')+'</h2><button class="lnk" type="button" data-a="closeform">Chiudi</button></div><div class="form-grid">'+
+  var h='<form id="gradeForm" class="card panel" novalidate><div class="panel-head"><h2>'+(g?'Modifica voto':'Nuovo voto')+'</h2><button class="lnk" type="button" data-a="closeform">Chiudi</button></div>'+(g?'':'<div class="panel-actions"><button class="btn-primary" type="button" data-a="screenshot">Importa da screenshot</button><button class="btn" type="button" data-a="pastescreenshot">Incolla immagine</button></div>')+'<div class="form-grid">'+
     '<div class="field"><label for="frmSubject">Materia</label><select id="frmSubject">'+state.subjects.map(function(n){return '<option value="'+esc(n)+'"'+(n===sel?' selected':'')+'>'+esc(n)+'</option>';}).join('')+'<option value="__new">＋ Nuova materia…</option></select></div>'+
     '<div class="field" id="newWrap" hidden><label for="frmNew">Nome della materia</label><input id="frmNew" type="text" maxlength="40" autocomplete="off"></div>'+
     '<div class="field wide"><label for="frmGrade">Voto <span class="hint">7, 7+, 7½, 6-, 5/6</span></label><input id="frmGrade" type="text" maxlength="6" autocomplete="off" value="'+(g?esc(g.label):'')+'"><div class="keys">'+
@@ -204,7 +297,7 @@ function saveForm(more){
   if(state.demo){ state.grades=state.grades.filter(function(g){return !g.demo;}); state.demo=false; }
   var target=ui.editId?state.grades.filter(function(x){return x.id===ui.editId;})[0]:null;
   if(target){ target.subject=subject; target.value=p.value; target.label=p.label; target.date=date; target.type=type; target.note=note; }
-  else { state.grades.push({id:newId(),subject:subject,value:p.value,label:p.label,date:date,type:type,note:note,ts:Date.now()}); }
+  else { state.grades.push({id:newId(),subject:subject,value:p.value,label:p.label,date:date,type:type,note:note,ts:Date.now(),demo:false}); }
   ui.lastSubject=subject; commit();
   if(more&&!ui.editId){
     renderAll(); openForm(null,subject);
@@ -215,7 +308,7 @@ function saveForm(more){
 
 function renderChrome(){
   $('#tabs').innerHTML = TABS.map(function(tab){
-    return '<button class="tab" type="button" data-a="tab" data-t="' + tab[0] + '"' + (ui.tab === tab[0] ? ' aria-current="page"' : '') + '>' + tab[1] + '</button>';
+    return '<button class="tab" type="button" data-a="tab" data-t="' + tab[0] + '" aria-label="' + tab[1] + '"' + (ui.tab === tab[0] ? ' aria-current="page"' : '') + '>' + tab[1] + '</button>';
   }).join('');
   $('#seg').innerHTML = PERIODS.map(function(period){
     return '<button type="button" data-a="period" data-p="' + period[0] + '" aria-pressed="' + (ui.period === period[0]) + '">' + period[1] + '</button>';
@@ -270,18 +363,60 @@ function addSubject(name){
   if(state.subjects.some(function(n){return n.toLowerCase()===name.toLowerCase();}) || state.subjects.length>=60) return false;
   state.subjects.push(name); commit(); return true;
 }
+function importScreenshot(source){
+  const owner=currentStorageKey;
+  const existing=()=>state.grades.filter(g=>!(state.demo && g.demo));
+  openScreenshot([...state.subjects], existing, batch=>{
+    if (owner!==currentStorageKey) throw new Error('Account cambiato. Riapri lo screenshot.');
+    const names=[...state.subjects], entries=existing();
+    const reasons=duplicateReasons(entries,batch);
+    const fresh=batch.filter((_,i)=>!reasons[i]);
+    if (!fresh.length) return false;
+    for (const row of fresh) {
+      const canonical=resolveSubject(row.subject,names);
+      if (!names.includes(canonical)) names.push(canonical);
+      entries.push({...row,subject:canonical || row.subject,id:newId(),ts:Date.now(),demo:false});
+    }
+    if (names.length>60 || entries.length>500) throw new Error('Limite di 60 materie o 500 voti superato.');
+    Object.assign(state,{subjects:names,grades:entries,demo:false});
+    commit();
+    closeForm();
+    go('voti');
+    toast('Voti importati: '+fresh.length);
+  },source);
+}
 var actions={
-  privacy:showPrivacy,
-  email:openEmail,
-  tab:function(b){ go(b.dataset.t); },
-  signin:function(){
-    signInWithGoogle().catch(function(error){
-      const code = error && error.code ? String(error.code) : '';
-      if (/popup-closed|cancelled/.test(code)) return;
-      toast('Accesso non riuscito' + (code ? ' (' + code + ')' : ''));
-    });
+  connect:function(){setLogin(true);},
+  retrylogin:initDb,
+  privacy:function(){showPrivacy();},
+  loginprivacy:function(){showPrivacy(()=>{
+    privacyRead=true;
+    renderLoginControls('');
+    initDb();
+  });},
+  guest:function(){
+    if (authenticating || (connectingAccount && restoringSession)) return;
+    emailForm.reset();
+    updateEmailMode();
+    remember('guest-mode','yes');
+    setLogin(false);
+    renderAll();
+    welcome(()=>go('impostazioni'));
   },
+  tab:function(b){ go(b.dataset.t); },
+  signin:function(){authenticate(async ()=>{await signInWithGoogle();});},
   signout:function(){ signOutCurrentUser().catch(function(){ toast('Non è stato possibile uscire.'); }); },
+  refreshcloud:async function(button){
+    const session=user;
+    button.disabled=true;
+    try {
+      const snapshot=await refreshUserData();
+      if (user!==session || deletingLocally) return;
+      onRemote(snapshot);
+      toast('Registro aggiornato dal cloud');
+    } catch { if (user===session) toast('Aggiornamento dal cloud non riuscito.'); }
+    finally {button.disabled=false;}
+  },
   theme:function(button){ setTheme(button.dataset.theme); renderTab(); },
   accountdeleteask:function(){ ui.confirmAccountDelete=true; renderTab(); },
   accountdeleteno:function(){ ui.confirmAccountDelete=false; renderTab(); },
@@ -339,6 +474,8 @@ var actions={
   add:function(){ openForm(null); },
   addfor:function(b){ openForm(null,b.dataset.s); },
   edit:function(b){ openForm(b.dataset.id); },
+  screenshot:function(){importScreenshot();},
+  pastescreenshot:function(){importScreenshot('clipboard');},
   closeform:function(){ closeForm(); },
   key:function(b){ var i=$('#frmGrade'); i.value=b.dataset.k; i.focus(); },
   mod:function(b){
@@ -372,10 +509,12 @@ document.addEventListener('change',function(e){
   if(id==='impFile'){
     var fl=e.target.files&&e.target.files[0]; if(!fl) return;
     if(fl.size > 1024 * 1024){ toast('Il file supera il limite di 1 MB.'); e.target.value=''; return; }
+    const owner=currentStorageKey;
     fl.text().then(function(t){
+      if (owner!==currentStorageKey) return;
       try{ var d=JSON.parse(t); if(!d||!Array.isArray(d.grades)||d.grades.length>500||(Array.isArray(d.subjects)&&d.subjects.length>60)) throw new Error('bad'); if(d.grades.some(g=>!g||!Number.isFinite(g.value)||g.value<2||g.value>10)){toast('Importazione annullata: il file contiene voti fuori dalla scala 2–10.');return;} ui.pendingImport=normalize(d); renderTab(); }
       catch(err){ toast('File non valido'); }
-    });
+    }).catch(()=>toast('File non leggibile'));
     return;
   }
   if(id==='frmSubject'){ $('#newWrap').hidden=v!=='__new'; if(v==='__new') $('#frmNew').focus(); }
@@ -393,8 +532,15 @@ document.addEventListener('input',function(e){
   else if(id==='wiGrade'){ ui.wiGrade=v; wiOut(); }
 });
 document.addEventListener('keydown',function(e){
-  if(e.key==='Escape'&&ui.formOpen) closeForm();
+  if(e.key==='Escape'&&ui.formOpen&&!$('dialog[open]')) closeForm();
   if(e.key==='Enter'&&e.target.id==='setNewSubj'){ e.preventDefault(); actions.subjadd(); }
+});
+document.addEventListener('paste',event=>{
+  if (!loginPage.hidden || $('dialog[open]') || (ui.formOpen ? ui.editId : ui.tab!=='voti')) return;
+  const image=clipboardImage(event);
+  if (!image) return;
+  event.preventDefault();
+  importScreenshot(image);
 });
 /* ---------- Avvio ---------- */
 function start(){
@@ -403,8 +549,10 @@ function start(){
   const tab = location.hash.slice(1);
   if (TABS.some(item => item[0] === tab)) ui.tab = tab;
   renderAll();
-  setSync('connecting');
-  welcome(initDb,()=>go("impostazioni"));
+  const resume=read('resume-account','no')==='yes';
+  const guest=read('guest-mode','no')==='yes';
+  setSync(resume && privacyRead ? 'connecting' : 'signedout');
+  setLogin(resume || !guest);
 }
 window.addEventListener('hashchange', onHash);
 start();

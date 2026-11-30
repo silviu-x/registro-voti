@@ -1,2 +1,1 @@
-// Inserire nome del titolare e recapito effettivo per le richieste privacy.
-export const privacyContact = '';
+export const privacyContact = 'Per le richieste privacy, usa il recapito del gestore sul profilo pubblico GitHub silviu-x.';

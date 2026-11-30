@@ -15,20 +15,28 @@ async function showAndroidOffer() {
   });
   offer.hidden = false;
 
-  try {
-    const response = await fetch('https://api.github.com/repos/' + repository + '/releases/latest');
-    if (!response.ok) return;
-    const release = await response.json();
-    const assets = release.assets.filter(asset =>
-      asset.state === 'uploaded' && /\.apk$/i.test(asset.name) &&
-      asset.browser_download_url.startsWith('https://github.com/' + repository + '/releases/download/')
-    );
-    const apk = assets.length === 1 ? assets[0] : assets.find(asset => /universal/i.test(asset.name));
-    if (apk) {
-      link.href = apk.browser_download_url;
-      link.textContent = 'Scarica l’APK';
-    }
-  } catch { /* Il link alla pagina della release resta disponibile. */ }
+  link.addEventListener('click', async event => {
+    if (event.ctrlKey || event.shiftKey || event.metaKey || event.altKey) return;
+    event.preventDefault();
+    if (link.getAttribute('aria-busy')==='true') return;
+    link.setAttribute('aria-busy','true');
+    const fallback=link.href;
+    try {
+      const response = await fetch('https://api.github.com/repos/' + repository + '/releases/latest');
+      if (!response.ok) throw new Error('Release non disponibile');
+      const release = await response.json();
+      const assets = release.assets.filter(asset =>
+        asset.state === 'uploaded' && /\.apk$/i.test(asset.name) &&
+        asset.browser_download_url.startsWith('https://github.com/' + repository + '/releases/download/')
+      );
+      const apk = assets.length === 1 ? assets[0] : assets.find(asset => /universal/i.test(asset.name));
+      if (apk) {
+        link.href = apk.browser_download_url;
+        link.textContent = 'Scarica l’APK';
+      }
+    } catch { link.href=fallback; }
+    finally { link.removeAttribute('aria-busy'); window.location.assign(link.href); }
+  });
 }
 
 showAndroidOffer();

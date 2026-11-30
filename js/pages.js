@@ -47,8 +47,8 @@ export function viewOverview(){
     (delta!=null?'<p>'+sgn(delta)+' rispetto a due settimane fa</p>':'')+
     '<button class="btn-primary" data-a="add">＋ Aggiungi voto</button></section>'+
     '<section class="card"><h2>Andamento della media</h2><div id="chTotal"></div></section>';
-  const recent=gs.slice().reverse().sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,4);
-  h+='<section class="card recent"><h2>Ultimi voti inseriti</h2>'+recent.map(g=>rowHTML(g,true)).join('')+'</section>';
+  const recent=gs.slice().reverse().sort((a,b)=>(b.ts||0)-(a.ts||0));
+  h+='<section class="card recent"><h2 id="recentTitle">Ultimi voti inseriti</h2><div class="recent-rows" role="region" aria-labelledby="recentTitle" tabindex="0">'+recent.map(g=>rowHTML(g,true)).join('')+'</div></section>';
   var all=bySubject(gs), q1=bySubject(store.state.grades.filter(function(g){return g.date<=store.state.settings.cutoff;})), q2=bySubject(store.state.grades.filter(function(g){return g.date>store.state.settings.cutoff;}));
   var rows=store.state.subjects.map(function(n){return {n:n,o:all.get(n)};}).sort(function(a,b){return (b.o?b.o.avg:-1)-(a.o?a.o.avg:-1);});
   h+='<section class="card"><h2>Medie per materia</h2><p class="sub">Tocca una materia per vedere il suo andamento.'+(store.ui.period==='all'?' Sotto il nome trovi la media di ogni quadrimestre.':'')+'</p>';
@@ -120,13 +120,14 @@ export function afterSubject(){
 }
 
 export function viewGrades(){
-  if(!store.state.grades.length) return emptyCard('Ancora nessun voto','L\'elenco si riempie man mano che aggiungi i voti.');
+  const screenshot='<div class="panel-actions"><button class="btn-primary" type="button" data-a="screenshot">Importa da screenshot</button><button class="btn" type="button" data-a="pastescreenshot">Incolla immagine</button></div>';
+  if(!store.state.grades.length) return emptyCard('Ancora nessun voto','L\'elenco si riempie man mano che aggiungi i voti.',screenshot);
   var gs=gradesP().filter(function(g){return (!store.ui.fSubject||g.subject===store.ui.fSubject)&&(!store.ui.fType||g.type===store.ui.fType);}).sort(cmp).reverse();
   var h='<section class="card"><div class="filters"><div class="field"><label for="fSubject">Materia</label><select id="fSubject"><option value="">Tutte</option>'+
     store.state.subjects.map(function(n){return '<option value="'+esc(n)+'"'+(n===store.ui.fSubject?' selected':'')+'>'+esc(n)+'</option>';}).join('')+'</select></div>'+
     '<div class="field"><label for="fType">Prova</label><select id="fType"><option value="">Tutte</option>'+
     TYPES.map(function(t){return '<option'+(t===store.ui.fType?' selected':'')+'>'+t+'</option>';}).join('')+'</select></div></div>'+
-    '<p class="sub">'+gs.length+(gs.length===1?' voto':' voti')+' · '+PERIOD_LABEL[store.ui.period]+'</p>';
+    screenshot+'<p class="sub">'+gs.length+(gs.length===1?' voto':' voti')+' · '+PERIOD_LABEL[store.ui.period]+'</p>';
   h+=gs.length?gs.map(function(g){return rowHTML(g,true);}).join(''):'<p class="sub" style="padding:14px 0">Nessun voto con questi filtri.</p>';
   return h+'</section>';
 }
@@ -240,10 +241,10 @@ export function viewSettings(){
     (store.ui.confirmClear?'<p style="margin:0 0 10px">Eliminare tutti i voti? Non si può annullare.</p><button class="btn btn-danger" type="button" data-a="clearyes">Sì, elimina tutto</button> <button class="btn" type="button" data-a="clearno">Annulla</button>':'<button class="btn btn-danger" type="button" data-a="clearask">Elimina tutti i voti</button>')+'</section>';
   h+='<section class="card wide danger-zone"><h2>Account e privacy</h2><button class="btn" data-a="privacy">Privacy e copyright</button>';
   if (store.user) {
-    h+='<p class="sub">Account collegato: <b>' + esc(store.user.email || 'Google') + '</b>. Eliminando l&#39;account verrà eliminato anche il documento dei voti dal database Firebase. L&#39;operazione non si può annullare.</p>';
+    h+='<p class="sub">Account collegato: <b>' + esc(store.user.email || 'Google') + '</b>. Eliminando l&#39;account verrà eliminato anche il documento dei voti dal database Firebase. L&#39;operazione non si può annullare.</p><div class="panel-actions"><button class="btn" type="button" data-a="refreshcloud">Aggiorna dal cloud</button><button class="btn" type="button" data-a="signout">Esci</button></div>';
     h+=store.ui.confirmAccountDelete ? '<div class="confirm-box"><p><strong>Confermi l&#39;eliminazione definitiva?</strong> '+(store.user.providerData.some(p=>p.providerId==='password')?'<label>Password attuale <input type="password" id="confirmPassword" autocomplete="current-password"></label>':'')+' Dovrai autenticarti nuovamente per continuare. Tutti i voti sincronizzati verranno cancellati.</p><button class="btn-danger btn" type="button" data-a="accountdeleteyes">Conferma eliminazione</button> <button class="btn" type="button" data-a="accountdeleteno">Annulla</button></div>' : '<button class="btn btn-danger" type="button" data-a="accountdeleteask">Elimina account e dati</button>';
   } else {
-    h+='<p class="sub">Accedi al tuo account per poter eliminare l&#39;account e i dati associati al database.</p>';
+    h+='<p class="sub">Accedi per ritrovare il registro sugli altri dispositivi.</p><button class="btn" type="button" data-a="connect">Accedi</button>';
   }
   h+='</section>';
   return h+'</div>';

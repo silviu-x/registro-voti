@@ -5,9 +5,10 @@
 ## Cosa puoi fare
 
 - **Tenere traccia dei voti.** Registra le valutazioni e consulta il grafico di ogni materia. La linea del 6 ti aiuta a vedere quando hai raggiunto la sufficienza.
+- **Importare da screenshot.** Da Voti o Nuovo voto scegli un file oppure incolla l’immagine con l’apposito pulsante, Ctrl+V o ⌘V. Rivedi le date e conferma i voti nuovi. L’immagine viene elaborata dal browser.
 - **Provare «E se prendo…».** Simula il prossimo voto per vedere come cambierebbe la media prima di aggiungere una valutazione reale.
 - **Stimare la pagella.** Confronta primo quadrimestre, secondo quadrimestre e intero anno. Puoi scegliere la data di fine del primo periodo e calcolare la media generale dando lo stesso peso a ogni materia oppure a ogni singolo voto.
-- **Ritrovare il registro su più dispositivi.** Usa la modalità ospite per salvare nel browser oppure accedi con lo stesso account Google o email e password per sincronizzare i dati. Puoi anche esportare e importare una copia in formato JSON.
+- **Ritrovare il registro su più dispositivi.** Dalla schermata di accesso puoi continuare come ospite oppure leggere l’informativa e accedere con lo stesso account Google o email e password. In Impostazioni puoi aggiornare il registro dal cloud o trasferirlo con una copia JSON.
 
 La pagella arrotonda la media di ciascuna materia all’intero più vicino. Il voto assegnato dal docente può tenere conto anche dei progressi e della partecipazione.
 
@@ -23,7 +24,7 @@ Apri [localhost:8000](http://localhost:8000) nel browser. Se il comando Python s
 
 ## Pubblicare una propria copia
 
-1. Metti `index.html`, `css/` e `js/` nella radice del repository, mantenendo la struttura delle cartelle.
+1. Metti `index.html`, `css/`, `js/` e `ocr/` nella radice del repository, mantenendo la struttura delle cartelle. Servi il sito su HTTPS per consentire al browser di leggere gli appunti tramite il pulsante.
 2. Per usare un tuo progetto Firebase, inserisci la configurazione web in `js/firebase-config.js`. Attiva i provider Google ed Email/Password in Firebase Authentication, crea il database Firestore e pubblica le regole incluse in `firestore.rules`.
 3. Aggiungi il dominio del sito ai domini autorizzati di Firebase Authentication. Per GitHub Pages il dominio è normalmente `nome-utente.github.io`. Per provare l’accesso in locale, verifica che anche `localhost` sia autorizzato.
 4. Completa `js/privacy-config.js` con i dati di contatto di chi gestisce il sito.
