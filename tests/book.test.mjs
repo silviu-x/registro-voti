@@ -17,6 +17,7 @@ test('independent edits survive concurrent writes and retry uses the same ID',()
   const changed={...pending,grades:[grade('web','nota')]};
   const concurrent={...merged,grades:[merged.grades[0],{...merged.grades[1],type:'Orale'}]};
   assert.deepEqual(mergeBook(concurrent,pending,changed).grades[1],{...grade('web','nota'),type:'Orale'});
+  assert.throws(()=>mergeBook(native,pending,changed),/eliminato/);
 });
 
 test('backup v1 retains old fields and rejects invalid dates, IDs and subject overflow',()=>{

@@ -1,4 +1,4 @@
-import {mergeBook} from './sync.js';
+import {BookConflict,mergeBook} from './sync.js';
 import {resolveSubject} from './subject-names.js';
 /** Avvio dell'app: stato, coordinamento schermate, form ed eventi UI. */
 import {FIREBASE_CONFIG, FB_VERSION} from './firebase-config.js';
@@ -181,6 +181,7 @@ async function flush() {
     remoteDuringSave = null;
     if (deletingLocally) return;
     setSync(localFailure ? 'err' : (navigator.onLine ? 'syncerr' : 'local'));
+    if (error instanceof BookConflict) toast(error.message);
     if (['unavailable','deadline-exceeded','aborted'].includes(error?.code)) {
       clearTimeout(saveTimer);
       saveTimer = setTimeout(flush, 15000);
@@ -258,7 +259,7 @@ function onUserChanged(nextUser) {
     syncTimer = setTimeout(() => setSync(unsyncedBase?'local':'late'), 10000);
     if (unsyncedBase) saveTimer=setTimeout(flush,350);
   } else {
-    setSync('signedout');
+    setSync(cached?'local':'signedout');
     if (previous) setLogin(true);
   }
 }

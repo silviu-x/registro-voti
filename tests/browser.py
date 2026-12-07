@@ -1,3 +1,4 @@
+import json
 import os
 
 from playwright.sync_api import sync_playwright,expect
@@ -72,6 +73,19 @@ with sync_playwright() as p:
  click('Esci',L('#acct'));click('Continua come ospite')
  expect(L('#view')).to_contain_text('3 voti')
  click('Impostazioni')
+ previous=stored('registro-voti-v1:guest')
+ long_subject='MateriaSenzaSpazi'*8
+ long_note='Nota estesa '*35+'<img src=x onerror=alert(1)>'
+ previous['subjects'].append(long_subject)
+ previous['grades'][0].update(subject=long_subject,note=long_note)
+ L('#impFile').set_input_files({'name':'backup-v1.json','mimeType':'application/json','buffer':json.dumps(previous).encode()})
+ click('Sì, sostituisci')
+ click('Voti')
+ expect(L('#view')).to_contain_text(long_subject)
+ expect(L('#view')).to_contain_text(long_note)
+ expect(L('#view img')).to_have_count(0)
+ assert s.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+ click('Impostazioni')
  L('#size').select_option('ampio')
  for theme in ['light','dark']:
   for palette in ['oceano','bosco','prugna','tramonto']:
@@ -79,6 +93,18 @@ with sync_playwright() as p:
    for w,h in [(320,650),(600,280)]:
     s.set_viewport_size({'width':w,'height':h})
     assert s.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),(theme,palette,w)
+   assert L('#sync').evaluate("""element => {
+    const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d');
+    const style=getComputedStyle(element);
+    const luminance=color=>{
+      ctx.fillStyle=color;ctx.fillRect(0,0,1,1);
+      return [...ctx.getImageData(0,0,1,1).data].slice(0,3).map(n=>n/255)
+        .map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4)
+        .reduce((sum,n,i)=>sum+n*[.2126,.7152,.0722][i],0);
+    };
+    const colors=[luminance(style.color),luminance(style.backgroundColor)].sort((a,b)=>a-b);
+    return (colors[1]+.05)/(colors[0]+.05)>=4.5;
+   }"""),(theme,palette)
  new()
  assert s.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
  assert not errors,errors
