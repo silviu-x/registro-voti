@@ -5,6 +5,8 @@ export function mergeBook(remote, before, after) {
   const previous = new Map(before.grades.map(grade => [grade.id, grade]));
   const edited = new Map(after.grades.map(grade => [grade.id, grade]));
   const entries = new Map(remote.grades.map(grade => [grade.id, grade]));
+  if (entries.size!==remote.grades.length)
+    throw new BookConflict('Il registro cloud contiene identificativi ripetuti. Esporta una copia prima di correggerlo.');
   const leavingDemo = before.demo && !after.demo;
   for (const [id, grade] of entries) {
     if ((leavingDemo && grade.demo) || (previous.has(id) && !edited.has(id))) entries.delete(id);
