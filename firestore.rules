@@ -12,7 +12,7 @@ service cloud.firestore {
       return data.keys().hasAll(['v', 'savedAt', 'demo', 'subjects', 'grades', 'settings'])
         && data.keys().hasOnly(['v', 'savedAt', 'demo', 'subjects', 'grades', 'settings'])
         && data.v == 1
-        && data.savedAt is number
+        && data.savedAt is number && data.savedAt >= 0
         && data.demo is bool
         && data.subjects is list
         && data.subjects.size() <= 60

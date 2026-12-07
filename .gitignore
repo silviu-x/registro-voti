@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+node_modules/
+__pycache__/
+*-debug.log
+*.jks
+*.keystore
+*.pfx
+*.p12
+*.pem
+keystore.properties
+signing.properties
+client_secret*.json
+service-account*.json
+serviceAccount*.json
+firebase-api-key.txt

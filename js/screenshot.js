@@ -1,4 +1,5 @@
 import {resolveSubject,subjectKey} from './subject-names.js';
+import {imageSize} from './image-size.js';
 import {gradeRegions,glyphMask,matchGlyph,cleanCrop,detailFields,isoGradeDate,gradeDatePattern} from './grade-layout.js';
 import {parseGrade} from './calculations.js';
 import {TYPES} from './data.js';
@@ -43,7 +44,10 @@ export function duplicateReasons(existing, candidates) {
 }
 
 async function readImage(file,worker,subjects,active){
+  const [width,height]=imageSize(await file.arrayBuffer());
+  if (!width || !height || width*height>16000000) throw new RangeError('Lo screenshot supera 16 megapixel o ha dimensioni non valide.');
   const image=await createImageBitmap(file);
+  if (image.width*image.height>16000000) {image.close();throw new RangeError('Lo screenshot supera 16 megapixel.');}
   const canvas=document.createElement('canvas');
   const ratio=Math.min(1,4096/Math.max(image.width,image.height));
   canvas.width=Math.max(1,Math.round(image.width*ratio));canvas.height=Math.max(1,Math.round(image.height*ratio));
@@ -135,7 +139,7 @@ export function openScreenshot(subjects, existing, save, source) {
     if (!img || busy || !d.open) return;
     file.value='';
     rows.replaceChildren(); submit.hidden = true;
-    if (img.size > 16*1024*1024) {status.textContent='Scegli uno screenshot sotto i 16 MB.';return;}
+    if (img.size > 16*1024*1024) {status.textContent='Lo screenshot supera 16 MiB.';return;}
     busy=pick.disabled=paste.disabled=file.disabled=true;
     status.textContent = 'Caricamento del lettore…';
     try {
@@ -155,7 +159,9 @@ export function openScreenshot(subjects, existing, save, source) {
       found.forEach(addRow);
       status.textContent='Controlla le date. Se una data è vuota, inserisci quella riportata nel registro.';
       refresh(true);
-    } catch {status.textContent = 'Lettura non riuscita. Controlla la connessione e riprova con uno screenshot PNG o JPEG ritagliato.';}
+    } catch (error) {
+      status.textContent = error instanceof RangeError ? error.message : 'Lettura non riuscita. Riprova con uno screenshot PNG o JPEG leggibile.';
+    }
     finally {worker?.terminate(); worker=null;busy=pick.disabled=paste.disabled=file.disabled=false;}
   }
   async function pasteImage() {

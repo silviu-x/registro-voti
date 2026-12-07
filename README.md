@@ -22,6 +22,14 @@ python -m http.server 8000
 
 Apri [localhost:8000](http://localhost:8000) nel browser. Se il comando Python sul tuo sistema è `python3`, usa `python3 -m http.server 8000`.
 
+## Controlli prima del merge
+
+- Esegui `npm ci --prefix tests`, `npm test --prefix tests` e `npm run rules --prefix tests` con Node 22 e Java 17 o successivo. Il progetto emulato è `demo-registro-voti`.
+- Per il collaudo UI in Edge, installa Playwright per Python, avvia `python -m http.server 8774 --bind 127.0.0.1` dalla radice e lancia `python tests/browser.py`. Il test simula Firebase e usa un profilo temporaneo.
+- Il documento Firestore v1 resta condiviso con Android e Windows. Il Web conserva per UID una copia locale e la base delle modifiche in attesa. La transazione applica la differenza al documento corrente. Se due client cambiano lo stesso campo, prevale l’ultima modifica applicata. Le eliminazioni interessano gli ID presenti al momento della conferma. Una vecchia copia locale più recente del cloud è scaricabile dalle impostazioni per un confronto esplicito.
+- Le regole verificano il proprietario, i tipi e le dimensioni del contenitore v1. Le liste di v1 impediscono di validare in modo affidabile ogni singolo voto tramite regole generiche. Per una migrazione v2, introdurre documenti separati per voto con gli stessi ID, validare tipo, intervallo, data e campi per documento e mantenere una lettura v1 per backup e client esistenti. Servono un backfill verificato e il passaggio coordinato dei tre client prima di cambiare l’origine dei salvataggi.
+- Il controllo settimanale verifica separatamente Firebase da CDN e i file Tesseract tramite versione, hash e advisory OSV. Firebase rimane alla versione 11.0.2. Un aggiornamento maggiore richiede verifiche di accesso, sincronizzazione e cancellazione con un account di prova.
+
 ## Pubblicare una propria copia
 
 1. Metti `index.html`, `css/`, `js/` e `ocr/` nella radice del repository, mantenendo la struttura delle cartelle. Servi il sito su HTTPS per consentire al browser di leggere gli appunti tramite il pulsante.

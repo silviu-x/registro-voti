@@ -90,9 +90,16 @@ export function signOutCurrentUser() {
   return authSdk.signOut(auth);
 }
 
-export function saveUserData(data) {
-  if (!firebaseReady || !userDocument || !currentUser) return Promise.resolve();
-  return firestoreSdk.setDoc(userDocument, data);
+export function saveUserData(update) {
+  const ref = userDocument, owner = currentUser;
+  if (!firebaseReady || !ref || !owner) return Promise.reject(new Error('Registro cloud indisponibile.'));
+  return firestoreSdk.runTransaction(db, async transaction => {
+    const snapshot = await transaction.get(ref);
+    if (currentUser !== owner || deletingAccount) throw new Error('Sessione cambiata.');
+    const data = update(snapshot.exists() ? snapshot.data() : null);
+    transaction.set(ref, data);
+    return data;
+  });
 }
 
 export function refreshUserData() {

@@ -1,0 +1,14 @@
+{
+  "name": "registro-voti-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test book.test.mjs",
+    "rules": "firebase emulators:exec --config ../firebase.json --project demo-registro-voti --only firestore \"node --test firestore.test.mjs\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "4.0.1",
+    "firebase": "11.0.2",
+    "firebase-tools": "14.27.0"
+  }
+}

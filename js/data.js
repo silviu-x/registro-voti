@@ -1,8 +1,29 @@
 /** Modello e normalizzazione dei dati dell'applicazione. */
 import {parseGrade} from './calculations.js';
-import {newId} from './utils.js';
+import {newId,validDate} from './utils.js';
 
 export const TYPES = ['Scritto','Orale','Pratico','Laboratorio'];
+
+export function readBackup(data) {
+  const invalid = () => { throw new Error('Il backup contiene dati non validi.'); };
+  if (!data || (data.v!==undefined && data.v!==1) || !Array.isArray(data.grades) || data.grades.length>500) invalid();
+  if (data.subjects!==undefined && (!Array.isArray(data.subjects) || data.subjects.length>60 ||
+    data.subjects.some(name=>typeof name!=='string' || !name.trim()))) invalid();
+  if (data.settings!==undefined && (!validDate(data.settings?.cutoff) || !['all','subjects'].includes(data.settings.mode))) invalid();
+  const ids=new Set();
+  for (const grade of data.grades) {
+    if (!grade || typeof grade.subject!=='string' || !grade.subject.trim() ||
+      !Number.isFinite(grade.value) || grade.value<2 || grade.value>10 || !validDate(grade.date) ||
+      (grade.note!=null && typeof grade.note!=='string')) invalid();
+    if (grade.id) {
+      if (ids.has(String(grade.id))) invalid();
+      ids.add(String(grade.id));
+    }
+  }
+  const book=normalize(data);
+  if (book.subjects.length>60) invalid();
+  return book;
+}
 export const DEFAULT_SUBJECTS = ['Italiano','Storia','Inglese','Matematica','Informatica','Sistemi e reti','TPSIT','Telecomunicazioni','Scienze motorie'];
 
 export function demoGrades(){

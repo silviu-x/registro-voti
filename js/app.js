@@ -1,12 +1,13 @@
+import {mergeBook} from './sync.js';
 import {resolveSubject} from './subject-names.js';
 /** Avvio dell'app: stato, coordinamento schermate, form ed eventi UI. */
 import {FIREBASE_CONFIG, FB_VERSION} from './firebase-config.js';
-import {TYPES, defaultState, normalize} from './data.js';
+import {TYPES, defaultState, normalize, readBackup} from './data.js';
 import {applyPreferences,read,remember} from './preferences.js';
 import {welcome,showPrivacy,privacyKey} from './dialogs.js';
 import {clipboardImage,duplicateReasons,openScreenshot} from './screenshot.js';
 import {parseGrade} from './calculations.js';
-import {newId, $, esc, f2, cls, todayISO} from './utils.js';
+import {newId, $, esc, f2, cls, todayISO, validDate} from './utils.js';
 import {store} from './store.js';
 import {drawChart, resetCharts} from './charts.js';
 import {setTheme, initTheme} from './theme.js';
@@ -26,9 +27,11 @@ function localLoad() {
   try { const raw = localStorage.getItem(currentStorageKey); return raw ? JSON.parse(raw) : null; }
   catch (error) { return null; }
 }
-function localSave() {
-  try { localStorage.setItem(currentStorageKey, JSON.stringify(state)); }
-  catch (error) { /* Lo spazio locale può essere disabilitato: il cloud continua a funzionare. */ }
+function localSave(book=state, before=unsyncedBase) {
+  try {
+    localStorage.setItem(currentStorageKey, JSON.stringify(user ? {book, before, legacyCopy} : book));
+    return true;
+  } catch { return false; }
 }
 function replaceState(nextState) {
   Object.keys(state).forEach(key => { delete state[key]; });
@@ -41,7 +44,12 @@ store.state = state;
 
 let connectingAccount=false;
 let saving = false;
-let pending = false;
+let unsyncedBase = null;
+let lastLocalEdit = structuredClone(state);
+let legacyCopy = null;
+let oldCache = null;
+let remoteDuringSave = null;
+let localFailure = false;
 let saveTimer = null;
 let syncTimer = null;
 let syncMode = 'connecting';
@@ -99,13 +107,14 @@ function setSync(mode) {
   const element = $('#sync');
   if (!element) return;
   const labels = {
-    connecting: ['busy','Connessione…'], busy: ['busy','Salvataggio…'],
-    ok: ['ok','Sincronizzato con il tuo account'],
-    signedout: ['','Non sincronizzato: accedi per salvare online'],
+    connecting: ['busy','Connessione…'], busy: ['busy','Sincronizzazione in corso'],
+    ok: ['ok','Sincronizzato'],
+    signedout: ['','Modalità ospite'],
     nofb: ['','Modalità locale: Firebase non configurato'],
-    local: ['','Salvato solo su questo dispositivo'],
-    late: ['busy','Server non raggiungibile: voti salvati su questo dispositivo'],
-    err: ['err','Salvataggio online non riuscito, riprovo al prossimo voto']
+    local: ['','Salvato su questo dispositivo'],
+    late: ['','Connessione non disponibile'],
+    err: ['err','Errore di salvataggio'],
+    syncerr: ['err','Errore di salvataggio sul cloud · copia locale disponibile']
   };
   const label = labels[mode] || labels.local;
   element.className = 'sync ' + label[0];
@@ -115,12 +124,18 @@ function setSync(mode) {
 }
 
 function storageText() {
-  if (syncMode === 'ok' || syncMode === 'busy') return 'I voti sono salvati online nel tuo account, privati, e si sincronizzano su tutti i dispositivi dove accedi.';
-  if (syncMode === 'signedout') return 'Per ora i voti sono solo su questo dispositivo. Accedi per salvarli online e ritrovarli sull’altro dispositivo.';
-  if (syncMode === 'nofb') return 'Firebase non è ancora configurato: i voti restano solo su questo browser. Segui la guida README.md per attivare la sincronizzazione.';
-  return 'Per ora i voti sono salvati solo su questo dispositivo.';
+  const messages = {
+    ok:'Le modifiche sono confermate dal cloud.',
+    busy:'Il registro sta inviando le modifiche al cloud.',
+    local:'Il registro è salvato in questo browser.',
+    syncerr:'Le modifiche restano in questo browser. Riprova con «Aggiorna dal cloud».',
+    err:'Controlla lo spazio e le impostazioni del browser, poi riprova.',
+    signedout:'Accedi per sincronizzare il registro del tuo account.'
+  };
+  return messages[syncMode] || 'In attesa della connessione.';
 }
 store.storageText = storageText;
+store.hasLegacyCopy = ()=>!!legacyCopy;
 
 function renderAcct() {
   const element = $('#acct');
@@ -130,63 +145,91 @@ function renderAcct() {
     : '<button class="btn" type="button" data-a="connect">Accedi</button>';
 }
 
-function flush() {
-  if (!user || !isFirebaseReady() || isDeletingAccount()) return;
-  if (saving) { pending = true; return; }
+function cloudBook(raw) {
+  // Native clients start with an empty cloud book.
+  return raw ? normalize(raw) : {...defaultState(), grades:[], demo:false};
+}
+
+async function flush() {
+  if (!user || !unsyncedBase || saving || deletingLocally || isDeletingAccount() || !navigator.onLine) return;
   saving = true;
   const session = user;
+  const before = unsyncedBase, sent = structuredClone(state);
   setSync('busy');
-  (function saveLoop() {
-    pending = false;
-    saveUserData(JSON.parse(JSON.stringify(state))).then(function () {
-      if (user !== session) return;
-      if (pending) return saveLoop();
-      saving = false;
-      setSync('ok');
-    }).catch(function () {
-      if (user !== session) return;
-      saving = false;
-      setSync('err');
+  try {
+    const saved = await saveUserData(remote => {
+      const current = cloudBook(remote);
+      return {...mergeBook(current,before,sent), savedAt:Math.max(Date.now(),current.savedAt+1)};
     });
-  })();
+    if (user !== session) return;
+    if (deletingLocally) { saving=false; return; }
+    const changed = lastLocalEdit.savedAt !== sent.savedAt;
+    const remote = remoteDuringSave && remoteDuringSave.savedAt > saved.savedAt ? remoteDuringSave : saved;
+    const view = changed ? {...mergeBook(remote,sent,state), savedAt:state.savedAt} : remote;
+    unsyncedBase = changed ? remote : null;
+    replaceState(view);
+    lastLocalEdit = structuredClone(state);
+    localFailure = !localSave();
+    saving = false;
+    remoteDuringSave = null;
+    setSync('ok');
+    renderAll();
+    if (unsyncedBase) void flush();
+  } catch (error) {
+    if (user !== session) return;
+    saving = false;
+    remoteDuringSave = null;
+    if (deletingLocally) return;
+    setSync(localFailure ? 'err' : (navigator.onLine ? 'syncerr' : 'local'));
+    if (['unavailable','deadline-exceeded','aborted'].includes(error?.code)) {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(flush, 15000);
+    }
+  }
 }
 
 function commit() {
-  state.savedAt = Date.now();
-  localSave();
+  state.savedAt = Math.max(Date.now(),lastLocalEdit.savedAt+1);
+  const before = user ? (unsyncedBase || lastLocalEdit) : null;
+  if (oldCache && !legacyCopy) legacyCopy=oldCache;
+  localFailure = !localSave(state,before);
+  if (localFailure) {
+    replaceState(structuredClone(lastLocalEdit));
+    setSync('err');
+    return false;
+  }
+  unsyncedBase = before;
+  lastLocalEdit = structuredClone(state);
+  setSync(saving?'busy':'local');
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(flush, 350);
+  if (user) saveTimer = setTimeout(flush,350);
+  return true;
 }
 
 function onRemote(snapshot) {
+  if (isDeletingAccount() || deletingLocally || snapshot.metadata.hasPendingWrites || snapshot.metadata.fromCache) return;
   clearTimeout(syncTimer);
-  if (isDeletingAccount() || deletingLocally || snapshot.metadata.hasPendingWrites) return;
-  const remoteData = snapshot.exists() ? snapshot.data() : null;
-  const fromCache = snapshot.metadata.fromCache;
-  if (remoteData) {
-    const remoteState = normalize(remoteData);
-    if (remoteState.savedAt > state.savedAt) {
-      replaceState(remoteState);
-      localSave();
-      renderAll();
-    } else if (remoteState.savedAt < state.savedAt && !fromCache) {
-      flush();
-    }
-  } else if (!fromCache && state.savedAt > 0) {
-    // Una cache locale di QUESTO UID può essere sincronizzata se il documento non esiste.
-    // La chiave locale è specifica per account; non può ripristinare i dati di un altro utente.
-    flush();
-  }
-  if (fromCache) syncTimer = setTimeout(() => setSync('late'), 10000);
-  if (!saving) setSync(fromCache ? 'connecting' : 'ok');
+  const remote = cloudBook(snapshot.exists() ? snapshot.data() : null);
+  if (saving) { remoteDuringSave=remote; return; }
+  if (unsyncedBase) { void flush(); return; }
+  if (oldCache && oldCache.savedAt>remote.savedAt && !legacyCopy) legacyCopy=oldCache;
+  oldCache=null;
+  replaceState(remote);
+  lastLocalEdit = structuredClone(state);
+  localFailure = !localSave();
+  setSync('ok');
+  renderAll();
 }
+
+window.addEventListener('online',()=>{ if (unsyncedBase) void flush(); });
+window.addEventListener('offline',()=>{ if(user) setSync(localFailure?'err':unsyncedBase?'local':'late'); });
 
 function onUserChanged(nextUser) {
   const previous = user;
   clearTimeout(saveTimer);
   clearTimeout(syncTimer);
   saving = false;
-  pending = false;
+  remoteDuringSave = null;
   if (previous?.uid !== nextUser?.uid) {
     $('dialog[data-screenshot]')?.close();
     closeForm();
@@ -198,7 +241,12 @@ function onUserChanged(nextUser) {
   if (privacyRead || !nextUser) remember('resume-account',nextUser?'yes':'no');
   currentStorageKey = LS_KEY + (nextUser ? ':user:' + nextUser.uid : ':guest');
   const cached = localLoad();
-  replaceState(cached ? normalize(cached) : defaultState());
+  oldCache = nextUser && cached?.v===1 ? normalize(cached) : null;
+  unsyncedBase = nextUser && cached?.before ? normalize(cached.before) : null;
+  legacyCopy = nextUser ? cached?.legacyCopy || null : null;
+  localFailure = false;
+  replaceState(cached ? normalize(cached.book || cached) : defaultState());
+  lastLocalEdit = structuredClone(state);
   renderAcct();
   renderAll();
   if (nextUser) {
@@ -206,8 +254,9 @@ function onUserChanged(nextUser) {
     updateEmailMode();
     setLogin(false);
     welcome(()=>go('impostazioni'));
-    setSync('connecting');
-    syncTimer = setTimeout(() => setSync('late'), 10000);
+    setSync(unsyncedBase?'local':'connecting');
+    syncTimer = setTimeout(() => setSync(unsyncedBase?'local':'late'), 10000);
+    if (unsyncedBase) saveTimer=setTimeout(flush,350);
   } else {
     setSync('signedout');
     if (previous) setLogin(true);
@@ -257,7 +306,18 @@ emailForm.addEventListener('submit',e=>{
 const ui = {tab:'panoramica',period:'all',subject:null,fSubject:'',fType:'',confirmDel:null,confirmClear:false,confirmAccountDelete:false,pendingImport:null,editId:null,formOpen:false,lastSubject:null,simGoal:'subject',simSubject:null,simTarget:6,wiSubject:null,wiGrade:'7'};
 store.ui = ui;
 
-function openForm(id,subject){
+const formFields=['frmSubject','frmNew','frmGrade','frmDate','frmType','frmNote'];
+let initialForm=null;
+function formValues(){ return JSON.stringify(formFields.map(id=>$('#'+id)?.value)); }
+function dirtyForm(){ return ui.formOpen && initialForm!==formValues(); }
+function mayDiscard(){ return !dirtyForm() || window.confirm('Scartare le modifiche al voto?'); }
+window.addEventListener('beforeunload',event=>{
+  if (!dirtyForm()) return;
+  event.preventDefault();
+  event.returnValue='';
+});
+function openForm(id,subject,force=false){
+  if (!force && !mayDiscard()) return;
   ui.editId=id||null; ui.formOpen=true;
   var g=id?state.grades.filter(function(x){return x.id===id;})[0]:null;
   var sel=g?g.subject:(subject||ui.lastSubject||ui.subject||state.subjects[0]);
@@ -272,12 +332,15 @@ function openForm(id,subject){
     '<div class="field wide"><label for="frmNote">Note <span class="hint">argomento o commento</span></label><input id="frmNote" type="text" maxlength="120" autocomplete="off" value="'+(g?esc(g.note):'')+'"></div></div>'+
     '<p class="err" id="frmErr" role="alert" hidden></p><div class="panel-actions"><button class="btn-primary" type="submit">Salva</button>'+(g?'':'<button class="btn" type="button" data-a="savemore">Salva e aggiungi un altro</button>')+'</div></form>';
   $('#formHost').innerHTML=h;
+  initialForm=formValues();
   $('#frmGrade').focus();
   var gf=$('#gradeForm'); if(gf.scrollIntoView) gf.scrollIntoView({block:'nearest'});
 }
 function closeForm(){ ui.formOpen=false; ui.editId=null; $('#formHost').innerHTML=''; }
 function formErr(msg){ var e=$('#frmErr'); e.textContent=msg; e.hidden=false; }
 function saveForm(more){
+  if (!ui.formOpen) return;
+  if (ui.editId && !state.grades.some(grade=>grade.id===ui.editId)) return formErr('Il voto è cambiato. Riaprilo.');
   var sv=$('#frmSubject').value, subject=sv;
   if(sv==='__new'){
     subject=$('#frmNew').value.trim();
@@ -289,7 +352,7 @@ function saveForm(more){
     return formErr(raw?'Voto non valido. Usa un numero da 2 a 10, anche 7+, 7½, 6- oppure 5/6.':'Scrivi il voto.');
   }
   var date=$('#frmDate').value;
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return formErr('Scegli la data della prova.');
+  if(!validDate(date)) return formErr('Scegli una data valida per la prova.');
   var type=$('#frmType').value, note=$('#frmNote').value.trim();
   if (!ui.editId && state.grades.length >= 500) return formErr('Hai raggiunto il limite di 500 voti salvabili online.');
   var ex=state.subjects.filter(function(n){return n.toLowerCase()===subject.toLowerCase();})[0];
@@ -298,12 +361,13 @@ function saveForm(more){
   var target=ui.editId?state.grades.filter(function(x){return x.id===ui.editId;})[0]:null;
   if(target){ target.subject=subject; target.value=p.value; target.label=p.label; target.date=date; target.type=type; target.note=note; }
   else { state.grades.push({id:newId(),subject:subject,value:p.value,label:p.label,date:date,type:type,note:note,ts:Date.now(),demo:false}); }
-  ui.lastSubject=subject; commit();
+  if (!commit()) return formErr('Errore di salvataggio. I campi sono ancora disponibili.');
+  ui.lastSubject=subject;
   if(more&&!ui.editId){
-    renderAll(); openForm(null,subject);
+    renderAll(); openForm(null,subject,true);
     $('#frmDate').value=date; $('#frmType').value=type;
-    toast('Voto salvato');
-  } else { var wasEdit=!!ui.editId; closeForm(); renderAll(); toast(wasEdit?'Voto aggiornato':'Voto salvato'); }
+    initialForm=formValues();
+  } else { closeForm(); renderAll(); }
 }
 
 function renderChrome(){
@@ -361,7 +425,7 @@ function onHash(){
 function addSubject(name){
   name=name.trim(); if(!name) return false;
   if(state.subjects.some(function(n){return n.toLowerCase()===name.toLowerCase();}) || state.subjects.length>=60) return false;
-  state.subjects.push(name); commit(); return true;
+  state.subjects.push(name); return commit();
 }
 function importScreenshot(source){
   const owner=currentStorageKey;
@@ -379,14 +443,14 @@ function importScreenshot(source){
     }
     if (names.length>60 || entries.length>500) throw new Error('Limite di 60 materie o 500 voti superato.');
     Object.assign(state,{subjects:names,grades:entries,demo:false});
-    commit();
-    closeForm();
+    if (!commit()) throw new Error('Errore di salvataggio. Riprova prima di chiudere.');
+    if (!dirtyForm()) closeForm();
     go('voti');
     toast('Voti importati: '+fresh.length);
   },source);
 }
 var actions={
-  connect:function(){setLogin(true);},
+  connect:function(){if(mayDiscard()){closeForm();setLogin(true);}},
   retrylogin:initDb,
   privacy:function(){showPrivacy();},
   loginprivacy:function(){showPrivacy(()=>{
@@ -405,7 +469,7 @@ var actions={
   },
   tab:function(b){ go(b.dataset.t); },
   signin:function(){authenticate(async ()=>{await signInWithGoogle();});},
-  signout:function(){ signOutCurrentUser().catch(function(){ toast('Non è stato possibile uscire.'); }); },
+  signout:function(){ if (!mayDiscard()) return; signOutCurrentUser().catch(function(){ toast('Non è stato possibile uscire.'); }); },
   refreshcloud:async function(button){
     const session=user;
     button.disabled=true;
@@ -413,7 +477,7 @@ var actions={
       const snapshot=await refreshUserData();
       if (user!==session || deletingLocally) return;
       onRemote(snapshot);
-      toast('Registro aggiornato dal cloud');
+      if(!unsyncedBase) toast('Registro aggiornato dal cloud');
     } catch { if (user===session) toast('Aggiornamento dal cloud non riuscito.'); }
     finally {button.disabled=false;}
   },
@@ -428,7 +492,7 @@ var actions={
     clearTimeout(saveTimer);
     clearTimeout(syncTimer);
     saving = false;
-    pending = false;
+    remoteDuringSave = null;
     deletingLocally = true;
     ui.confirmAccountDelete = false;
     renderTab();
@@ -457,8 +521,9 @@ var actions={
       }
     }
   },
-  exportjson:function(){
-    var blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}), a=document.createElement('a');
+  exportlegacy:function(){ if(legacyCopy) actions.exportjson(null,null,legacyCopy); },
+  exportjson:function(_button,_event,book=state){
+    var blob=new Blob([JSON.stringify(book,null,2)],{type:'application/json'}), a=document.createElement('a');
     a.href=URL.createObjectURL(blob); a.download='registro-voti-'+todayISO()+'.json';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function(){ URL.revokeObjectURL(a.href); },1500);
@@ -467,7 +532,8 @@ var actions={
   importyes:function(){
     if(!ui.pendingImport) return;
     replaceState(ui.pendingImport); state.demo=false; ui.pendingImport=null;
-    commit(); renderAll(); toast('Dati caricati');
+    if (commit()) toast('Dati caricati');
+    renderAll();
   },
   importno:function(){ ui.pendingImport=null; renderTab(); },
   period:function(b){ ui.period=b.dataset.p; renderAll(); },
@@ -476,7 +542,7 @@ var actions={
   edit:function(b){ openForm(b.dataset.id); },
   screenshot:function(){importScreenshot();},
   pastescreenshot:function(){importScreenshot('clipboard');},
-  closeform:function(){ closeForm(); },
+  closeform:function(){ if(mayDiscard()) closeForm(); },
   key:function(b){ var i=$('#frmGrade'); i.value=b.dataset.k; i.focus(); },
   mod:function(b){
     var i=$('#frmGrade'), m=/^(\d{1,2})/.exec(i.value.trim()); if(!m) return;
@@ -487,7 +553,7 @@ var actions={
   delno:function(){ ui.confirmDel=null; renderTab(); },
   delyes:function(b){
     state.grades=state.grades.filter(function(g){return g.id!==b.dataset.id;});
-    ui.confirmDel=null; commit(); renderAll(); toast('Voto eliminato');
+    ui.confirmDel=null; if(commit()) toast('Voto eliminato'); renderAll();
   },
   selsubj:function(b){ ui.subject=b.dataset.s; renderTab(); },
   opensubj:function(b){ ui.subject=b.dataset.s; go('materie'); },
@@ -496,7 +562,7 @@ var actions={
   subjdel:function(b){ state.subjects=state.subjects.filter(function(n){return n!==b.dataset.s;}); commit(); renderTab(); },
   clearask:function(){ ui.confirmClear=true; renderTab(); },
   clearno:function(){ ui.confirmClear=false; renderTab(); },
-  clearyes:function(){ state.grades=[]; state.demo=false; ui.confirmClear=false; commit(); renderAll(); toast('Voti eliminati'); }
+  clearyes:function(){ state.grades=[]; state.demo=false; ui.confirmClear=false; if(commit()) toast('Voti eliminati'); renderAll(); }
 };
 document.addEventListener('click',function(e){
   var b=e.target.closest('[data-a]'); if(!b) return;
@@ -508,11 +574,11 @@ document.addEventListener('change',function(e){
   if(id==='palette'||id==='size'){applyPreferences(id,v);return;}
   if(id==='impFile'){
     var fl=e.target.files&&e.target.files[0]; if(!fl) return;
-    if(fl.size > 1024 * 1024){ toast('Il file supera il limite di 1 MB.'); e.target.value=''; return; }
+    if(fl.size > 2 * 1024 * 1024){ toast('Il file supera il limite di 2 MiB.'); e.target.value=''; return; }
     const owner=currentStorageKey;
     fl.text().then(function(t){
       if (owner!==currentStorageKey) return;
-      try{ var d=JSON.parse(t); if(!d||!Array.isArray(d.grades)||d.grades.length>500||(Array.isArray(d.subjects)&&d.subjects.length>60)) throw new Error('bad'); if(d.grades.some(g=>!g||!Number.isFinite(g.value)||g.value<2||g.value>10)){toast('Importazione annullata: il file contiene voti fuori dalla scala 2–10.');return;} ui.pendingImport=normalize(d); renderTab(); }
+      try{ ui.pendingImport=readBackup(JSON.parse(t)); renderTab(); }
       catch(err){ toast('File non valido'); }
     }).catch(()=>toast('File non leggibile'));
     return;
@@ -523,8 +589,8 @@ document.addEventListener('change',function(e){
   else if(id==='simGoal'){ ui.simGoal=v; renderTab(); }
   else if(id==='simSubject'){ ui.simSubject=v; simOut(); }
   else if(id==='wiSubject'){ ui.wiSubject=v; wiOut(); }
-  else if(id==='setCut'){ if(/^\d{4}-\d{2}-\d{2}$/.test(v)){ state.settings.cutoff=v; commit(); toast('Data salvata'); } }
-  else if(e.target.name==='gmode'){ state.settings.mode=v; commit(); toast('Calcolo aggiornato'); }
+  else if(id==='setCut'){ if(/^\d{4}-\d{2}-\d{2}$/.test(v)){ state.settings.cutoff=v; if(!commit()) renderTab(); } }
+  else if(e.target.name==='gmode'){ state.settings.mode=v; if(!commit()) renderTab(); }
 });
 document.addEventListener('input',function(e){
   var id=e.target.id, v=e.target.value;
@@ -532,7 +598,7 @@ document.addEventListener('input',function(e){
   else if(id==='wiGrade'){ ui.wiGrade=v; wiOut(); }
 });
 document.addEventListener('keydown',function(e){
-  if(e.key==='Escape'&&ui.formOpen&&!$('dialog[open]')) closeForm();
+  if(e.key==='Escape'&&ui.formOpen&&!$('dialog[open]')) actions.closeform();
   if(e.key==='Enter'&&e.target.id==='setNewSubj'){ e.preventDefault(); actions.subjadd(); }
 });
 document.addEventListener('paste',event=>{
@@ -551,7 +617,7 @@ function start(){
   renderAll();
   const resume=read('resume-account','no')==='yes';
   const guest=read('guest-mode','no')==='yes';
-  setSync(resume && privacyRead ? 'connecting' : 'signedout');
+  setSync(initialState ? 'local' : resume && privacyRead ? 'connecting' : 'signedout');
   setLogin(resume || !guest);
 }
 window.addEventListener('hashchange', onHash);
