@@ -29,17 +29,25 @@ with sync_playwright() as p:
  s.goto(url,wait_until='domcontentloaded')
  L=s.locator
  click=lambda name,scope=s:scope.get_by_role('button',name=name,exact=True).click()
+ privacy=L('dialog[open][aria-label="Privacy e copyright"]')
  def signin(uid):
   if L('#loginPage').is_hidden(): click('Accedi',L('#acct'))
-  if L('[data-a=signin]').is_disabled():
-   click('Leggi l’informativa sulla privacy');click('Ho letto e continuo')
+  if not s.evaluate("localStorage.getItem('rv-privacy-v4')"):
+   expect(privacy).to_be_visible()
+   expect(L('[data-a=signin]')).to_be_disabled()
+   expect(L('#emailForm button[type=submit]')).to_be_disabled()
+   click('Ho letto e continuo',privacy)
   L('#loginEmail').fill(uid+'@example.test');L('#loginPassword').fill('sample-test');click('Accedi con email')
   expect(L('#loginPage')).to_be_hidden()
  def new(score='8'):
   L('.top [data-a=add]').click();L('#frmGrade').fill(score)
  def stored(key): return s.evaluate('k=>JSON.parse(localStorage.getItem(k))',key)
- click('Continua come ospite');click('Continua')
+ expect(privacy).to_be_visible()
+ s.keyboard.press('Escape')
+ expect(privacy).to_be_visible()
+ click('Continua come ospite',privacy);click('Continua')
  assert s.evaluate("localStorage.getItem('rv-guest-mode')")== 'yes'
+ assert s.evaluate("localStorage.getItem('rv-privacy-v4')") is None
  new(); L('#frmNote').fill('bozza da conservare');s.once('dialog',lambda d:d.dismiss());click('Chiudi',L('#gradeForm'))
  expect(L('#frmNote')).to_have_value('bozza da conservare')
  s.evaluate("""()=>{ const old=Storage.prototype.setItem; Storage.prototype.setItem=function(k,v){if(k.includes(':guest'))throw new DOMException('Denied','QuotaExceededError');return old.call(this,k,v)} }""")
@@ -67,7 +75,13 @@ with sync_playwright() as p:
  expect(L('#sync')).to_contain_text('Sincronizzato')
  assert stored('registro-voti-v1:user:one')['before'] is None
  assert s.evaluate("JSON.parse(sessionStorage.getItem('cloud:one')).grades.length")==1
- click('Esci',L('#acct'));signin('two')
+ click('Esci',L('#acct'))
+ expect(privacy).to_be_hidden()
+ click('Leggi l’informativa sulla privacy')
+ expect(privacy).to_be_visible()
+ s.keyboard.press('Escape')
+ expect(privacy).to_be_hidden()
+ signin('two')
  expect(L('#sync')).to_contain_text('Sincronizzato')
  click('Voti');expect(L('#view')).to_contain_text('Ancora nessun voto')
  click('Esci',L('#acct'));click('Continua come ospite')

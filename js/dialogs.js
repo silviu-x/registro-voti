@@ -10,8 +10,7 @@ function modal(title,body){
   dialog.showModal();
   return dialog;
 }
-export function showPrivacy(done){
-  const first=typeof done==='function';
+export function showPrivacy(done, asGuest){
   const d=modal('Privacy e copyright',`
     <p>In modalità ospite, voti, materie, date e note restano in questo browser. Anche tema, dimensione del testo e presa visione vengono ricordati sul dispositivo.</p>
     <p>Se accedi, Google Firebase gestisce l’autenticazione e Firestore conserva i dati del registro associati al tuo identificativo. La sincronizzazione serve a ritrovare i voti sui tuoi dispositivi. La password viene inviata al servizio di autenticazione, senza essere salvata nel registro.</p>
@@ -28,8 +27,21 @@ export function showPrivacy(done){
     <p>© Registro Voti. I contenuti inseriti restano dei rispettivi autori. Marchi e componenti di terzi appartengono ai rispettivi titolari.</p>
     <button class="btn-primary">Ho letto e continuo</button>`);
   d.querySelector('.contact').textContent=privacyContact||'Informativa in bozza: i recapiti del titolare devono essere completati dal gestore.';
-  if(first)d.addEventListener('cancel',e=>e.preventDefault());
-  d.querySelector('button').onclick=()=>{remember(privacyKey,'ok');d.close();if(first)done();};
+  const accept=d.querySelector('button');
+  accept.onclick=()=>{remember(privacyKey,'ok');d.close();done?.();};
+  if(asGuest){
+    d.addEventListener('cancel',e=>e.preventDefault());
+    const actions=document.createElement('div');
+    actions.className='panel-actions';
+    const guest=document.createElement('button');
+    guest.type='button';
+    guest.className='btn';
+    guest.textContent='Continua come ospite';
+    guest.onclick=()=>{d.close();asGuest();};
+    d.append(actions);
+    actions.append(accept,guest);
+  }
+  return d;
 }
 export function welcome(settings){
   if(read('welcome','')==='seen')return;
