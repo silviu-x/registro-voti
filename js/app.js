@@ -56,6 +56,7 @@ let syncMode = 'connecting';
 let user = null;
 let deletingLocally = false;
 let privacyRead = read(privacyKey,'')==='ok';
+let loginPrivacyDialog = null;
 let authenticating = false;
 let restoringSession = false;
 const loginPage = $('#loginPage');
@@ -71,6 +72,15 @@ function renderLoginControls(message) {
   if (message !== undefined) $('#loginStatus').textContent = message;
 }
 
+function openLoginPrivacy() {
+  if (loginPage.hidden || loginPrivacyDialog?.open) return;
+  loginPrivacyDialog = showPrivacy(() => {
+    privacyRead = true;
+    renderLoginControls('');
+    initDb();
+  }, privacyRead ? undefined : () => actions.guest());
+}
+
 function setLogin(visible) {
   loginPage.hidden = !visible;
   $('.rail').hidden = $('.wrap').hidden = visible;
@@ -80,6 +90,9 @@ function setLogin(visible) {
     renderLoginControls(privacyRead ? '' : 'Conferma la lettura dell’informativa per accedere.');
     $('#loginTitle').focus();
     if (privacyRead) initDb();
+    else openLoginPrivacy();
+  } else {
+    loginPrivacyDialog?.close();
   }
 }
 
@@ -454,11 +467,7 @@ var actions={
   connect:function(){if(mayDiscard()){closeForm();setLogin(true);}},
   retrylogin:initDb,
   privacy:function(){showPrivacy();},
-  loginprivacy:function(){showPrivacy(()=>{
-    privacyRead=true;
-    renderLoginControls('');
-    initDb();
-  });},
+  loginprivacy:openLoginPrivacy,
   guest:function(){
     if (authenticating || (connectingAccount && restoringSession)) return;
     emailForm.reset();
