@@ -1,28 +1,20 @@
 /** Funzioni pure per voti, medie e simulazioni. */
+import {core} from './core.js';
+
+// Subjects travel as first-seen numbers: Rust then adds them in the web's order,
+// and a missing subject still has a key. NaN travels as null in both directions.
+function encode(grades) {
+  const ids = new Map();
+  const rows = grades.map(({subject, value}) => {
+    if (!ids.has(subject)) ids.set(subject, String(ids.size).padStart(4, '0'));
+    return {subject: ids.get(subject), value};
+  });
+  return {rows, ids};
+}
+const meanMode = mode => mode === 'all' ? 'all' : 'subjects';
 export function parseGrade(raw) {
-  const value = String(raw == null ? '' : raw).trim().replace(/\s+/g, '').replace(',', '.').replace(/[−–]/g, '-');
-  if (!value) return null;
-
-  let match = value.match(/^(\d{1,2})\/(\d{1,2})$/);
-  if (match) {
-    const first = +match[1], second = +match[2];
-    if (Math.abs(first - second) !== 1) return null;
-    const grade = (first + second) / 2;
-    if (grade < 2 || grade > 10) return null;
-    return {value: grade, label: Math.min(first, second) + '/' + Math.max(first, second)};
-  }
-
-  match = value.match(/^(\d{1,2})(?:\.(\d{1,2}))?(\+|-|½)?$/);
-  if (!match || (match[2] && match[3])) return null;
-  let grade = match[2] ? parseFloat(match[1] + '.' + match[2]) : +match[1];
-  if (match[3] === '+') grade += 0.25;
-  else if (match[3] === '-') grade -= 0.25;
-  else if (match[3] === '½') grade += 0.5;
-  if (grade < 2 || grade > 10) return null;
-
-  let label = value.replace('.', ',');
-  if (!match[3] && match[2] && grade % 1 === 0.5) label = Math.floor(grade) + '½';
-  return {value: grade, label: label};
+  // JavaScript's idea of whitespace includes U+FEFF, Rust's does not.
+  return core('parse', {raw: String(raw == null ? '' : raw).replace(/\s+/g, '')});
 }
 
 export function fmtGrade(value) {
@@ -62,36 +54,17 @@ export function bySubject(grades) {
 /** mode='all': tutti i voti pesano uguale; mode='subjects': ogni materia pesa uguale. */
 export function generalAvg(grades, mode) {
   if (!grades.length) return null;
-  if (mode === 'all') return grades.reduce((sum, grade) => sum + grade.value, 0) / grades.length;
-  const subjects = bySubject(grades);
-  let sum = 0;
-  subjects.forEach(entry => { sum += entry.avg; });
-  return sum / subjects.size;
+  return core('average', {grades: encode(grades).rows, mode: meanMode(mode)}) ?? NaN;
 }
 
 export function generalSeries(grades, mode) {
   const sorted = grades.slice().sort(cmp);
-  const output = [], sums = new Map();
-  let total = 0, count = 0;
+  const means = core('running', {grades: encode(sorted).rows, mode: meanMode(mode)});
+  const output = [];
   for (let index = 0; index < sorted.length; index++) {
-    const grade = sorted[index];
-    const entry = sums.get(grade.subject) || {n: 0, sum: 0};
-    entry.n++;
-    entry.sum += grade.value;
-    sums.set(grade.subject, entry);
-    total += grade.value;
-    count++;
-    const next = sorted[index + 1];
+    const grade = sorted[index], next = sorted[index + 1];
     if (next && next.date === grade.date) continue;
-
-    let average;
-    if (mode === 'all') average = total / count;
-    else {
-      let sum = 0;
-      sums.forEach(item => { sum += item.sum / item.n; });
-      average = sum / sums.size;
-    }
-    output.push({t: ts(grade.date), v: average, date: grade.date, day: sorted.filter(item => item.date === grade.date)});
+    output.push({t: ts(grade.date), v: means[index] ?? NaN, date: grade.date, day: sorted.filter(item => item.date === grade.date)});
   }
   return output;
 }
@@ -105,16 +78,6 @@ export function withGrades(grades, subject, value, count) {
 }
 
 export function neededGrade(grades, mode, goal, subject, target, count) {
-  const subjects = bySubject(grades);
-  const current = subjects.get(subject) || {n: 0, sum: 0, avg: 0};
-  if (goal === 'subject') return (target * (current.n + count) - current.sum) / count;
-  if (mode === 'all') {
-    const sum = grades.reduce((total, grade) => total + grade.value, 0);
-    return (target * (grades.length + count) - sum) / count;
-  }
-  let otherAverageSum = 0;
-  subjects.forEach((entry, name) => { if (name !== subject) otherAverageSum += entry.avg; });
-  const subjectCount = subjects.size + (current.n > 0 ? 0 : 1);
-  const requiredTotal = target * subjectCount - otherAverageSum;
-  return (requiredTotal * (current.n + count) - current.sum) / count;
+  const {rows, ids} = encode(grades);
+  return core('needed', {grades: rows, mode: meanMode(mode), general: goal !== 'subject', subject: ids.get(subject) ?? '', target, count}) ?? NaN;
 }
