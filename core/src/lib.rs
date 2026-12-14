@@ -1,6 +1,6 @@
 //! WASM bridge for the web app. Grade parsing, averages and subject names come
 //! from the Android core, so this needs the Android repository checked out as
-//! ../../android (path coupling of the spike).
+//! ../../android next to this repository.
 use serde::Deserialize;
 use serde_json::{json, Value};
 
