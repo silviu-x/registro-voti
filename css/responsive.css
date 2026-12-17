@@ -98,3 +98,11 @@
   .brand h1 { font-size:1.1875rem; }
   .btn, .btn-primary { padding:8px 10px; }
 }
+
+/* Scelta della grafica nelle Impostazioni e avviso delle nuove grafiche. */
+.design-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr)); gap:10px; margin:14px 0; }
+.design-option { flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:6px; height:100%; text-align:left; }
+.design-option small { color:var(--fg-3); font-size:0.75rem; line-height:1.35; font-weight:400; }
+.design-swatches { display:flex; padding-right:6px; }
+.design-swatches i { width:22px; height:22px; margin-right:-6px; border:1px solid rgba(128,128,128,.5); border-radius:50%; }
+.news-list { columns:2; margin:10px 0; padding-left:1.2em; }

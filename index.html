@@ -13,6 +13,18 @@
 <link rel="stylesheet" href="./css/style.css">
 <link rel="stylesheet" href="./css/responsive.css">
 <link rel="stylesheet" href="./css/dashboard.css?v=web-parity-1">
+<script>
+/* Applica subito tema e grafica salvati, così la pagina non lampeggia con la grafica classica. */
+(function(){try{
+  var root=document.documentElement,theme=localStorage.getItem('registro-voti-theme'),design=localStorage.getItem('registro-voti-design');
+  if(theme==='dark'||theme==='light')root.dataset.theme=theme;
+  if(!/^(0[1-9]|1[01])$/.test(design))return;
+  root.dataset.design=design;
+  ['fonts','common','d'+design].forEach(function(name){
+    var link=document.createElement('link');link.rel='stylesheet';link.href='./css/designs/'+name+'.css';link.setAttribute('data-design-css','');document.head.appendChild(link);
+  });
+}catch(error){}})();
+</script>
 </head>
 <body>
 <main id="loginPage" class="login-page" aria-labelledby="loginTitle" hidden>

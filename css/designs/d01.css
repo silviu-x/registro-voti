@@ -1,0 +1,119 @@
+/* 01 · Quaderno a quadretti
+   Pagina a quadretti, margine rosso doppio, penna blu per i voti sufficienti e rossa per gli altri. Di notte il foglio diventa blu scuro. */
+html[data-design="01"][data-theme]{
+  --paper:#fbfcff; --grid:#cfe1f3; --ink:#1b3e9a; --red:#d3222a; --on-ink:#fff; --hl:#ffe96b; --hl-ink:#16295f;
+  --note:#fff8b8; --note-ink:#16295f;
+  --bg:var(--paper); --surface:#ffffffb8; --surface-2:#e8f0fb; --line:#1b3e9a; --line-soft:#b9d0ec; --opt:#fff;
+  --fg:#16295f; --fg-2:#25397a; --fg-3:#566ba3;
+  --accent:#1b3e9a; --accent-ink:#fff; --accent-soft:#d9e6fa;
+  --ok:#1b3e9a; --ok-soft:#d9e6fa; --warn:#a9500a; --warn-soft:#fde6c8; --bad:#d3222a; --bad-soft:#fddfe0;
+  --font-display:'Caveat',cursive; --font-body:'Caveat',cursive;
+  --wob:255px 14px 225px 14px/14px 225px 14px 255px; --rail-w:max(190px,12rem);
+  color-scheme:light;
+}
+html[data-design="01"][data-theme="dark"]{
+  --paper:#101a33; --grid:#202f55; --ink:#a9c4ff; --red:#ff8a8f; --on-ink:#101a33; --note:#3b3414; --note-ink:#ffeeb0;
+  --surface:#0d1530c4; --surface-2:#1a2848; --line:#a9c4ff; --line-soft:#33466f; --opt:#131f3d;
+  --fg:#e6eeff; --fg-2:#c3d3f5; --fg-3:#95a9d8;
+  --accent:#a9c4ff; --accent-ink:#101a33; --accent-soft:#223463;
+  --ok:#a9c4ff; --ok-soft:#223463; --warn:#ffb866; --warn-soft:#4a3414; --bad:#ff8a8f; --bad-soft:#4d2230;
+  color-scheme:dark;
+}
+html[data-design="01"] body{
+  font-size:1.3125rem;line-height:1.2;font-weight:500;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;
+}
+html[data-design="01"] h1,html[data-design="01"] h2,html[data-design="01"] h3{font-weight:700}
+
+/* Il margine rosso è il bordo destro della colonna dei menu. */
+@media(min-width:901px){
+  html[data-design="01"] body{padding-left:var(--rail-w)}
+  html[data-design="01"] .rail{background:transparent;width:var(--rail-w);padding:26px 14px;gap:22px;overflow:auto;border-right:3px double var(--red)}
+  html[data-design="01"] .rail strong{font:700 2.1rem/1 var(--font-display);color:var(--ink);padding:0 4px;overflow-wrap:anywhere}
+  html[data-design="01"] .rail .tabs{gap:4px}
+  html[data-design="01"] .rail .tab{background:none;border:2px solid transparent;border-radius:var(--wob);color:var(--fg);font:600 1.45rem/1 var(--font-display);padding:6px 10px;gap:8px;min-height:44px}
+  html[data-design="01"] .rail .tab::before{background:none;width:1.4rem;height:auto;color:var(--ink);font:600 1.25rem/1 system-ui;border-radius:0}
+  html[data-design="01"] .rail .tab:hover{background:var(--accent-soft)}
+  html[data-design="01"] .rail .tab[aria-current="page"]{background:none;border-color:var(--ink);color:var(--ink);font-weight:700}
+}
+@media(max-width:900px){
+  html[data-design="01"] .rail{background:var(--paper);border-radius:0;border-top:3px double var(--red)}
+  html[data-design="01"] .rail .tab{color:var(--fg-2);font:600 1.05rem var(--font-display)}
+  html[data-design="01"] .rail .tab[aria-current="page"]{background:none;color:var(--ink);text-decoration:underline wavy var(--red) 1.5px;text-underline-offset:4px}
+}
+
+html[data-design="01"] .top .brand h1{font:700 3.2rem/1 var(--font-display);color:var(--ink);letter-spacing:0;text-decoration:underline wavy var(--red) 2px;text-underline-offset:7px}
+html[data-design="01"] .top .brand p{font-size:1.2rem;margin-top:10px;color:var(--fg-3)}
+html[data-design="01"] #sync{background:none;border:0;border-radius:0;padding:0;color:var(--fg-2);font-size:1.1rem}
+html[data-design="01"] .sync{font-size:1.1rem}
+
+html[data-design="01"] .btn,html[data-design="01"] .btn-primary,html[data-design="01"] .top-actions .btn-primary,html[data-design="01"] button.lnk{
+  background:transparent;color:var(--ink);border:2px solid var(--ink);border-radius:var(--wob);font:700 1.3rem/1 var(--font-display);padding:6px 18px;min-height:42px;text-decoration:none
+}
+html[data-design="01"] .btn:hover,html[data-design="01"] button.lnk:hover{background:var(--accent-soft)}
+html[data-design="01"] .btn-primary,html[data-design="01"] .top-actions .btn-primary{background:var(--ink);color:var(--on-ink)}
+html[data-design="01"] .btn-primary:hover{filter:brightness(1.12)}
+html[data-design="01"] button.lnk{font-size:1.1rem;min-height:34px;padding:3px 12px}
+html[data-design="01"] .btn-danger,html[data-design="01"] button.lnk.bad{color:var(--red);border-color:var(--red)}
+html[data-design="01"] .card,html[data-design="01"] .panel{background:var(--surface);border:2px solid var(--ink);border-radius:20px 8px 22px 8px/8px 22px 8px 20px;box-shadow:none;padding:20px 22px}
+html[data-design="01"] .card h2{font-size:1.9rem;line-height:1;margin-bottom:6px;color:var(--ink)}
+html[data-design="01"] .sub{font-size:1.25rem;color:var(--fg-2)}
+html[data-design="01"] .eyebrow{font-size:1.25rem;text-transform:none;letter-spacing:0;font-weight:600;color:var(--fg-2)}
+html[data-design="01"] input[type=text],html[data-design="01"] input[type=number],html[data-design="01"] input[type=date],html[data-design="01"] input[type=email],html[data-design="01"] input[type=password],html[data-design="01"] select{
+  background:transparent;border:0;border-bottom:2px solid var(--ink);border-radius:0;font:600 1.4rem/1.2 var(--font-body);padding:6px 4px;color:var(--fg)
+}
+html[data-design="01"] label,html[data-design="01"] .lab{font-size:1.15rem;color:var(--fg-2)}
+html[data-design="01"] .key{border:2px solid var(--ink);border-radius:var(--wob);background:transparent;font:700 1.35rem var(--font-display);color:var(--ink)}
+html[data-design="01"] .key:hover{background:var(--accent-soft)}
+
+html[data-design="01"] .bar{background:none;backdrop-filter:none;border-bottom:0;position:static}
+html[data-design="01"] .seg{gap:10px}
+html[data-design="01"] .seg button,html[data-design="01"] .chip{background:transparent;border:2px dashed var(--ink);border-radius:var(--wob);color:var(--ink);font:700 1.3rem/1 var(--font-display);padding:6px 16px}
+html[data-design="01"] .seg button[aria-pressed="true"],html[data-design="01"] .chip[aria-pressed="true"]{background:linear-gradient(transparent 38%,var(--hl) 38%,var(--hl) 88%,transparent 88%);border-style:solid;color:var(--hl-ink)}
+html[data-design="01"] .chip b{color:var(--red);font-weight:700}
+html[data-design="01"] .chip[aria-pressed="true"] b{color:#b01820}
+
+html[data-design="01"] .meter strong{font:700 clamp(4.5rem,9vw,6.5rem)/1 var(--font-display);letter-spacing:0;color:var(--ink);text-decoration:underline double var(--red) 2px;text-underline-offset:6px}
+html[data-design="01"] .pill{min-width:2.9rem;height:2.9rem;padding:0 4px;border:2px solid currentColor;border-radius:50%;background:none;font:700 1.7rem/1 var(--font-display)}
+html[data-design="01"] .s-avg{font:700 1.9rem/1 var(--font-display)}
+html[data-design="01"] .s-avg.none{color:var(--fg-3)}
+html[data-design="01"] .tag{border:1.5px solid var(--ink);border-radius:var(--wob);font-size:1.1rem;padding:0 8px;color:var(--ink)}
+html[data-design="01"] .track{height:12px;background:none;border-bottom:2px dashed var(--line-soft);border-radius:0}
+html[data-design="01"] .fill{height:8px;border-radius:2px;margin-top:2px;opacity:.9}
+html[data-design="01"] .fill.ok{background:var(--ink)} html[data-design="01"] .fill.warn{background:var(--warn)} html[data-design="01"] .fill.bad{background:var(--red)}
+html[data-design="01"] .mark6{background:var(--red);width:2px;top:-4px;bottom:-4px}
+html[data-design="01"] .subj,html[data-design="01"] .row,html[data-design="01"] .srow,html[data-design="01"] .report-row{border-top:2px dotted var(--line-soft)}
+html[data-design="01"] .subj:hover{background:var(--accent-soft)}
+html[data-design="01"] .stat,html[data-design="01"] .sim,html[data-design="01"] .report-summary-item,html[data-design="01"] .wi div{background:var(--surface);border:2px solid var(--ink);border-radius:14px 6px 16px 6px/6px 16px 6px 14px}
+html[data-design="01"] .stat b,html[data-design="01"] .sim b,html[data-design="01"] .report-summary-item strong,html[data-design="01"] .report-cell strong{font-family:var(--font-display);font-weight:700}
+html[data-design="01"] .sim b{font-size:2.8rem} html[data-design="01"] .stat b{font-size:2rem}
+html[data-design="01"] .report-head{font-size:1.1rem}
+html[data-design="01"] .dial p,html[data-design="01"] .s-name small,html[data-design="01"] .r-date,html[data-design="01"] .r-note,html[data-design="01"] .hint,html[data-design="01"] .report-cell small,
+html[data-design="01"] .sim small,html[data-design="01"] .delta,html[data-design="01"] .srow small,html[data-design="01"] .radio small,html[data-design="01"] .now,html[data-design="01"] .err,html[data-design="01"] .design-option small{font-size:1.2rem}
+
+html[data-design="01"] .grid{stroke:var(--line-soft);stroke-dasharray:2 5}
+html[data-design="01"] .axis-t,html[data-design="01"] .suff-t{font:600 15px var(--font-body);fill:var(--fg-2)}
+html[data-design="01"] .ln{stroke:var(--ink);stroke-width:3.5}
+html[data-design="01"] .ar{fill:var(--accent-soft);opacity:.6}
+html[data-design="01"] .suff{stroke:var(--red);opacity:.8}
+html[data-design="01"] .endv{font:700 20px var(--font-display);fill:var(--ink)}
+html[data-design="01"] .dot{stroke:var(--paper)}
+html[data-design="01"] .chart-callout,html[data-design="01"] .chart-annotation,html[data-design="01"] .tip,html[data-design="01"] .demo,html[data-design="01"] .android-offer{background:var(--note);color:var(--note-ink);border:0;border-radius:2px;box-shadow:2px 3px 0 rgba(0,0,0,.12)}
+html[data-design="01"] .chart-callout,html[data-design="01"] .chart-annotation{transform:rotate(-.6deg)}
+html[data-design="01"] .chart-callout-label,html[data-design="01"] .android-offer p,html[data-design="01"] .tip .m{color:var(--note-ink);opacity:.85}
+html[data-design="01"] .chart-callout-value,html[data-design="01"] .chart-callout-value strong,html[data-design="01"] .demo b{color:var(--note-ink)}
+html[data-design="01"] .tip{transform:rotate(-1deg);font-size:1.1rem}
+html[data-design="01"] .android-offer button{color:var(--note-ink)}
+html[data-design="01"] .dial{position:relative;text-align:center}
+html[data-design="01"] .dial::before{content:"";position:absolute;top:-13px;left:50%;width:92px;height:26px;transform:translateX(-50%) rotate(-3deg);background:rgba(255,226,102,.7);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+html[data-design="01"] .toast{background:var(--ink);color:var(--on-ink);border-radius:var(--wob);font-size:1.25rem}
+html[data-design="01"] dialog{background:var(--paper);border:2px solid var(--ink);border-radius:20px 8px 22px 8px/8px 22px 8px 20px;box-shadow:none;font-size:1.25rem}
+html[data-design="01"] dialog::backdrop{background:rgba(10,18,45,.55)}
+html[data-design="01"] dialog h2{color:var(--ink);font-size:2rem}
+html[data-design="01"] .settings-group{color:var(--ink);font-size:2rem}
+html[data-design="01"] .theme-option{border:2px solid var(--ink);border-radius:var(--wob);background:none;color:var(--fg);font-size:1.2rem}
+html[data-design="01"] .theme-option[aria-pressed="true"]{background:linear-gradient(transparent 55%,var(--hl) 55%);color:var(--hl-ink);box-shadow:none}
+html[data-design="01"] .design-option small{color:inherit;opacity:.8}
+html[data-design="01"] .danger-zone{border-color:var(--red)}
+html[data-design="01"] .confirm-box{background:var(--bad-soft);border-radius:8px}
+html[data-design="01"] .login-card fieldset{border:2px dashed var(--ink);border-radius:12px}

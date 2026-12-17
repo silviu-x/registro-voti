@@ -1,0 +1,40 @@
+/* Base comune a tutte le grafiche alternative. Azzera gli effetti della grafica classica e sistema gli elementi condivisi. */
+html[data-design]{--button-shadow:none}
+html[data-design] body{background:var(--bg);color:var(--fg);font-family:var(--font-body)}
+html[data-design] body::before{content:none;animation:none}
+html[data-design] .top .brand h1{color:var(--fg)}
+html[data-design] .top .brand p{color:var(--fg-3)}
+html[data-design] button{box-shadow:none}
+html[data-design] .card,html[data-design] .panel{animation:none}
+/* Il contenuto occupa tutta la larghezza, come nella grafica classica. */
+html[data-design] .wrap{max-width:none;margin:0;padding:0 clamp(12px,3vw,56px)}
+html[data-design] .overview>.card,html[data-design] .stack>.card{min-width:0}
+
+/* Nella scheda stretta le azioni vanno sotto il nome della materia, senza schiacciarlo. */
+html[data-design] .recent .row{grid-template-columns:3.4rem minmax(0,1fr) auto}
+html[data-design] .recent .row .acts{grid-column:2/-1;justify-content:flex-start}
+html[data-design] .recent .row .r-main b{display:block;margin:0 0 3px}
+
+/* Finestre, accesso e controlli nativi seguono la palette della grafica. */
+html[data-design] dialog{color:var(--fg);width:min(94vw,560px);max-height:88dvh;overflow:auto;overflow-wrap:anywhere}
+html[data-design] dialog h2{color:var(--fg)}
+html[data-design] dialog a{color:var(--accent)}
+html[data-design] dialog summary{cursor:pointer;font-weight:600;margin:10px 0}
+html[data-design] dialog .panel-actions{margin-top:16px}
+html[data-design] dialog input{max-width:100%}
+html[data-design] fieldset{border-color:var(--line)}
+html[data-design] legend{color:var(--fg-2);padding:0 6px}
+html[data-design] select option{background:var(--opt,var(--bg));color:var(--fg)}
+html[data-design] .news-list{margin:10px 0;padding-left:1.2em}
+html[data-design] .news-list li{margin:2px 0}
+html[data-design] .chart-wrap svg text{font-family:var(--font-body)}
+html[data-design] .login-page{background:none}
+html[data-design] .login-card{width:min(100%,560px)}
+/* Campi di testo non coperti dai singoli fogli di stile, con specificità minima. */
+html[data-design] :where(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color]),select,textarea){
+  background:var(--surface-2);color:var(--fg);border:1px solid var(--line-soft);font-family:var(--font-body);max-width:100%
+}
+html[data-design] ::placeholder{color:var(--fg-3);opacity:.9}
+html[data-design] :where(input,select,textarea,button,a,summary):focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+html[data-design] .settings-group{color:var(--fg)}
+html[data-design] .seg{flex-wrap:wrap}

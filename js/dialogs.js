@@ -1,5 +1,6 @@
 import {read,remember} from './preferences.js';
 import {privacyContact} from './privacy-config.js';
+import {DESIGNS} from './theme.js';
 export const privacyKey='privacy-v4';
 function modal(title,body){
   const dialog=document.createElement('dialog');
@@ -43,8 +44,19 @@ export function showPrivacy(done, asGuest){
   }
   return d;
 }
+/** Avviso unico per chi usava già il registro: ci sono nuove grafiche. */
+export function designNews(settings){
+  if(read('design-news','')==='seen'||document.querySelector('dialog[data-news]'))return;
+  const names=DESIGNS.slice(1).map(item=>'<li>'+item[1]+'</li>').join('');
+  const d=modal('Nuove grafiche per il registro','<p>Ora puoi scegliere tra 12 grafiche, ognuna con tema chiaro e scuro. La grafica Classica resta com’è, con i suoi gradienti.</p><ul class="news-list">'+names+'</ul><p>Trovi la scelta in Impostazioni → Grafica.</p><div class="panel-actions"><button class="btn-primary" type="button">Scegli la grafica</button><button class="btn" type="button">Più tardi</button></div>');
+  d.dataset.news='';
+  d.addEventListener('close',()=>remember('design-news','seen'));
+  d.querySelector('.btn-primary').onclick=()=>{d.close();settings();};
+  d.querySelector('.btn').onclick=()=>d.close();
+}
 export function welcome(settings){
-  if(read('welcome','')==='seen')return;
+  if(read('welcome','')==='seen'){designNews(settings);return;}
+  remember('design-news','seen');
   const d=modal('Il tuo registro, come lo preferisci','<p>In Impostazioni → Grafica puoi cambiare tema, gradiente e dimensione del testo.</p><div class="panel-actions"><button class="btn-primary">Apri impostazioni</button><button class="btn">Continua</button></div>');
   d.onclose=()=>remember('welcome','seen');
   d.querySelector('.btn-primary').onclick=()=>{d.close();settings();};
