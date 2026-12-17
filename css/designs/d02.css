@@ -1,0 +1,132 @@
+/* 02 · Lavagna
+   Ardesia verde scuro, gessetti colorati, menu in alto come la scritta sulla cattedra, bordo di legno. */
+html[data-design="02"][data-theme]{
+  --board:#1d2b28; --chalk:#f1efe4; --wood:#8a5a2f; --panel:#16211f; --tint:#ffffff0d; --tint-2:#ffffff14; --shade:#0a1210cc;
+  --bg:var(--board); --surface:transparent; --surface-2:#ffffff14; --line:#f1efe4a6; --line-soft:#f1efe42e; --opt:#1d2b28;
+  --fg:var(--chalk); --fg-2:#d3d0c2; --fg-3:#a7b0a8;
+  --accent:#8ccbff; --accent-ink:#13201d; --accent-soft:#8ccbff26;
+  --ok:#a6e9b9; --ok-soft:#a6e9b91f; --warn:#ffd86b; --warn-soft:#ffd86b24; --bad:#ff9fae; --bad-soft:#ff9fae24;
+  --font-display:'Patrick Hand',cursive; --font-body:'Patrick Hand',cursive;
+  color-scheme:dark;
+}
+/* Di giorno la lavagna è bianca e si scrive coi pennarelli. */
+html[data-design="02"][data-theme="light"]{
+  --board:#f6f7f4; --chalk:#1d2a33; --wood:#b9bdc2; --panel:#ffffff; --tint:#0000000a; --tint-2:#00000012; --shade:#1d2a3399;
+  --surface-2:#0000000d; --line:#1d2a33b3; --line-soft:#1d2a3333; --opt:#ffffff;
+  --fg-2:#34444f; --fg-3:#5d6c76;
+  --accent:#1b61c9; --accent-ink:#ffffff; --accent-soft:#1b61c91f;
+  --ok:#17683a; --ok-soft:#17683a1a; --warn:#9a4d00; --warn-soft:#9a4d001a; --bad:#c2203b; --bad-soft:#c2203b1a;
+  color-scheme:light;
+}%;
+}
+html[data-design="02"] body{
+  background:
+    repeating-linear-gradient(112deg,transparent 0 46px,var(--tint) 46px 92px),
+    radial-gradient(ellipse at 25% 15%,#2d413c 0,transparent 60%),
+    var(--board);
+  background-attachment:fixed;padding-top:18px;padding-bottom:56px;padding-left:max(16px,env(safe-area-inset-left,0px))
+}
+/* Cornice e ripiano di legno */
+html[data-design="02"] body::before{content:"";display:block;position:fixed;inset:0 0 auto 0;height:12px;z-index:30;background:linear-gradient(#a67342,var(--wood));box-shadow:0 2px 8px #0008;animation:none}
+html[data-design="02"] body::after{content:"";position:fixed;inset:auto 0 0 0;height:16px;z-index:5;background:linear-gradient(#a67342,#6e4421);box-shadow:0 -3px 8px #0006;pointer-events:none}
+html[data-design="02"] h1,html[data-design="02"] h2,html[data-design="02"] h3{font-weight:400;letter-spacing:.01em}
+
+/* Menu in alto, scritto col gesso */
+@media(min-width:901px){
+  html[data-design="02"] body{padding-left:max(16px,env(safe-area-inset-left,0px))}
+  html[data-design="02"] .rail{position:static;inset:auto;width:auto;margin:6px 0 0;padding:6px 0 10px;flex-direction:row;align-items:center;gap:20px;
+    background:none;border-bottom:2px dashed var(--line-soft);overflow:visible}
+  html[data-design="02"] .rail strong{display:none}
+  html[data-design="02"] .rail .tabs{flex-direction:row;flex-wrap:wrap;gap:6px}
+  html[data-design="02"] .rail .tab{background:none;border:2px solid transparent;border-radius:3px 9px 4px 10px;color:var(--fg-2);font:400 1.3rem/1 var(--font-display);padding:8px 14px;gap:8px;min-height:0}
+  html[data-design="02"] .rail .tab::before{background:none;width:auto;height:auto;font:400 1.1rem system-ui;color:var(--warn)}
+  html[data-design="02"] .rail .tab:hover{background:var(--surface-2);color:var(--chalk)}
+  html[data-design="02"] .rail .tab[aria-current="page"]{background:none;border-color:var(--chalk);color:var(--chalk)}
+  html[data-design="02"] .rail .tab[aria-current="page"]::before{background:none}
+}
+@media(max-width:900px){
+  html[data-design="02"] .rail{background:var(--panel);border-radius:0;border-top:3px solid var(--wood);bottom:16px}
+  html[data-design="02"] .rail .tab{color:var(--fg-2);font:400 .95rem var(--font-display)}
+  html[data-design="02"] .rail .tab[aria-current="page"]{color:var(--warn);background:none}
+  html[data-design="02"] body::after{display:none}
+}
+
+/* Intestazione */
+html[data-design="02"] .top .brand h1{font:400 2.7rem/1 var(--font-display);color:var(--chalk)}
+html[data-design="02"] .top .brand p{font-size:1.1rem;color:var(--fg-3)}
+html[data-design="02"] #sync{background:none;border:0;padding:0;border-radius:0;color:var(--fg-2)}
+html[data-design="02"] .sync{font-size:1rem}
+
+html[data-design="02"] .btn,html[data-design="02"] .top-actions .btn-primary,html[data-design="02"] .btn-primary,html[data-design="02"] button.lnk{
+  background:none;border:2px solid var(--chalk);border-radius:3px 9px 4px 10px;color:var(--chalk);font:400 1.15rem/1 var(--font-display);padding:8px 18px;min-height:42px;text-decoration:none
+}
+html[data-design="02"] .btn:hover,html[data-design="02"] button.lnk:hover{background:var(--surface-2)}
+html[data-design="02"] .btn-primary,html[data-design="02"] .top-actions .btn-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);text-shadow:none}
+html[data-design="02"] .btn-primary:hover{background:var(--accent);filter:brightness(1.12)}
+html[data-design="02"] button.lnk{font-size:1rem;min-height:34px;padding:4px 12px}
+html[data-design="02"] button.lnk.bad,html[data-design="02"] .btn-danger{color:var(--bad);border-color:var(--bad)}
+
+html[data-design="02"] .card,html[data-design="02"] .panel{
+  background:var(--tint);border:2px solid var(--line);border-radius:4px 10px 5px 11px;box-shadow:none;padding:20px 22px
+}
+html[data-design="02"] .panel{border-color:var(--accent)}
+html[data-design="02"] .card h2{font-size:1.65rem;font-weight:400;color:var(--warn);margin-bottom:4px}
+html[data-design="02"] .eyebrow{text-transform:none;letter-spacing:0;font-size:1.15rem;color:var(--fg-2)}
+html[data-design="02"] .sub{font-size:1.05rem}
+html[data-design="02"] input[type=text],html[data-design="02"] input[type=number],html[data-design="02"] input[type=date],html[data-design="02"] select{
+  background:var(--tint);border:2px solid var(--line-soft);border-radius:3px 8px 4px 9px;font:400 1.2rem var(--font-body);color:var(--chalk)}
+html[data-design="02"] select option{background:var(--opt);color:var(--chalk)}
+html[data-design="02"] label,html[data-design="02"] .lab{font-size:1.05rem;color:var(--fg-2)}
+html[data-design="02"] .key{background:none;border:2px solid var(--line);border-radius:3px 8px 4px 9px;color:var(--chalk);font:400 1.2rem var(--font-display)}
+html[data-design="02"] .key:hover{background:var(--surface-2)}
+html[data-design="02"] .key.m{color:var(--accent)}
+
+html[data-design="02"] .bar{background:none;backdrop-filter:none;border-bottom:0;position:static;padding:0}
+html[data-design="02"] .seg{gap:8px}
+html[data-design="02"] .seg button,html[data-design="02"] .chip{background:none;border:2px dashed var(--line);border-radius:3px 9px 4px 10px;color:var(--fg-2);font:400 1.15rem var(--font-display);padding:5px 16px}
+html[data-design="02"] .seg button[aria-pressed="true"],html[data-design="02"] .chip[aria-pressed="true"]{background:var(--warn-soft);border:2px solid var(--warn);color:var(--warn)}
+html[data-design="02"] .chip b,html[data-design="02"] .chip[aria-pressed="true"] b{color:inherit}
+
+/* Voti scritti a gessetto: verde = ok, giallo = quasi, rosa = insufficiente */
+html[data-design="02"] .meter strong{font:400 clamp(4.2rem,8vw,5.6rem)/1 var(--font-display);letter-spacing:0;color:var(--chalk)}
+html[data-design="02"] .pill{min-width:2.8rem;height:2.8rem;padding:0 4px;border:2px solid currentColor;border-radius:50% 46% 52% 48%;background:none;font:400 1.5rem/1 var(--font-display)}
+html[data-design="02"] .s-avg{font:400 1.7rem/1 var(--font-display)}
+html[data-design="02"] .tag{border:1.5px solid var(--line);border-radius:3px 6px 3px 7px;font-size:.9rem;color:var(--fg-2)}
+html[data-design="02"] .track{height:10px;background:none;border-bottom:2px dotted var(--line-soft);border-radius:0}
+html[data-design="02"] .fill{height:7px;border-radius:4px;background-image:repeating-linear-gradient(100deg,#00000026 0 2px,transparent 2px 5px)}
+html[data-design="02"] .fill.ok{background-color:var(--ok)} html[data-design="02"] .fill.warn{background-color:var(--warn)} html[data-design="02"] .fill.bad{background-color:var(--bad)}
+html[data-design="02"] .mark6{background:var(--chalk);opacity:.6}
+html[data-design="02"] .subj,html[data-design="02"] .row,html[data-design="02"] .report-row,html[data-design="02"] .srow{border-top:2px dotted var(--line-soft)}
+html[data-design="02"] .subj:hover{background:var(--surface-2)}
+html[data-design="02"] .stat,html[data-design="02"] .sim,html[data-design="02"] .report-summary-item,html[data-design="02"] .wi div{background:var(--tint);border:2px solid var(--line-soft);border-radius:4px 9px 5px 10px}
+html[data-design="02"] .stat b,html[data-design="02"] .sim b,html[data-design="02"] .report-summary-item strong,html[data-design="02"] .report-cell strong{font-family:var(--font-display);font-weight:400}
+html[data-design="02"] .sim b{font-size:2.6rem}
+
+html[data-design="02"] .grid{stroke:var(--line-soft);stroke-dasharray:1 6}
+html[data-design="02"] .axis-t,html[data-design="02"] .suff-t{font:400 14px var(--font-body);fill:var(--fg-2)}
+html[data-design="02"] .ln{stroke:var(--chalk);stroke-width:3}
+html[data-design="02"] .ar{fill:var(--tint-2)}
+html[data-design="02"] .suff{stroke:var(--warn);opacity:.9}
+html[data-design="02"] .endv{fill:var(--warn);font:400 18px var(--font-display)}
+html[data-design="02"] .dot{stroke:var(--board)}
+html[data-design="02"] .chart-callout,html[data-design="02"] .chart-annotation{background:var(--tint);border:2px dashed var(--line-soft);border-radius:4px 9px 5px 10px;color:var(--fg-2)}
+html[data-design="02"] .chart-callout-value strong{color:var(--warn)}
+html[data-design="02"] .tip{background:var(--panel);border:2px solid var(--line);border-radius:4px 9px 5px 10px;box-shadow:none}
+html[data-design="02"] .demo,html[data-design="02"] .android-offer{background:var(--tint);border:2px dashed var(--warn);border-radius:4px 9px 5px 10px}
+html[data-design="02"] .demo b{color:var(--warn)}
+html[data-design="02"] .toast{background:var(--chalk);color:var(--board);border-radius:3px 9px 4px 10px;text-shadow:none}
+html[data-design="02"] dialog{background:var(--board);border:3px solid var(--wood);border-radius:6px;box-shadow:none}
+html[data-design="02"] dialog::backdrop{background:var(--shade)}
+html[data-design="02"] .settings-group{color:var(--warn);font-size:1.7rem}
+html[data-design="02"] .theme-option{border:2px solid var(--line);border-radius:3px 9px 4px 10px;background:none}
+html[data-design="02"] .danger-zone{border-color:var(--bad)}
+html[data-design="02"] .overview{gap:18px}
+html[data-design="02"] .dial p,html[data-design="02"] .s-name small,html[data-design="02"] .r-date,html[data-design="02"] .r-note{font-size:1rem}
+/* Patrick Hand esiste solo in tondo: niente grassetto simulato. */
+html[data-design="02"] b,html[data-design="02"] strong,html[data-design="02"] .s-name b,html[data-design="02"] .r-main b{font-weight:400;font-size:1.1em}
+
+html[data-design="02"][data-theme="light"] body{background:repeating-linear-gradient(112deg,transparent 0 46px,#00000005 46px 92px),radial-gradient(ellipse at 25% 15%,#fff 0,transparent 60%),var(--board)}
+html[data-design="02"][data-theme="dark"] body{text-shadow:0 0 1px #ffffff40}
+html[data-design="02"][data-theme="light"] body::before{background:linear-gradient(#cfd3d7,var(--wood))}
+@media(max-width:900px){html[data-design="02"] .rail{background:var(--panel)}}
+html[data-design="02"][data-theme="light"] body::after{background:linear-gradient(#cfd3d7,#9aa0a6)}

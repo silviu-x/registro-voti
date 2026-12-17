@@ -4,7 +4,7 @@ import {MONTHS, DAY, esc, f2, sgn, cls, dShort, dLong, $} from './utils.js';
 import {bySubject, generalAvg, generalSeries, cmp, ts, withGrades, neededGrade, fmtGrade, parseGrade} from './calculations.js';
 import {drawChart} from './charts.js';
 import {preferenceControls} from './preferences.js';
-import {getTheme} from './theme.js';
+import {getTheme, getDesign, DESIGNS} from './theme.js';
 
 const PERIOD_LABEL = {all:"tutto l'anno", q1:'1° quadrimestre', q2:'2° quadrimestre'};
 function mode(){ return store.state.settings.mode; }
@@ -224,7 +224,9 @@ export function viewReportCard(){
 
 export function viewSettings(){
   var cnt=bySubject(store.state.grades), h='<div class="grid2">';
-  h+='<section class="card wide"><h2>Grafica</h2><p class="sub">Scegli il tema dell&#39;applicazione. La preferenza viene salvata su questo dispositivo.</p><div class="theme-options"><button class="theme-option" type="button" data-a="theme" data-theme="dark" aria-pressed="'+(getTheme()==='dark')+'"><span class="theme-swatch theme-dark"></span><span>Scuro</span></button><button class="theme-option" type="button" data-a="theme" data-theme="light" aria-pressed="'+(getTheme()==='light')+'"><span class="theme-swatch theme-light"></span><span>Chiaro</span></button></div>'+preferenceControls()+'</section>';
+  h+='<section class="card wide"><h2>Grafica</h2><p class="sub">Scegli l&#39;aspetto del registro, il tema chiaro o scuro e la dimensione del testo. Le preferenze restano su questo dispositivo.</p>'+
+    '<div class="design-grid" role="group" aria-label="Aspetto">'+DESIGNS.map(function(d){return '<button class="theme-option design-option" type="button" data-a="design" data-design="'+d[0]+'" aria-pressed="'+(getDesign()===d[0])+'"><span class="design-swatches" aria-hidden="true">'+d[3].map(function(c){return '<i style="background:'+c+'"></i>';}).join('')+'</span><b>'+esc(d[1])+'</b><small>'+esc(d[2])+'</small></button>';}).join('')+'</div>'+
+    '<div class="theme-options"><button class="theme-option" type="button" data-a="theme" data-theme="dark" aria-pressed="'+(getTheme()==='dark')+'"><span class="theme-swatch theme-dark"></span><span>Scuro</span></button><button class="theme-option" type="button" data-a="theme" data-theme="light" aria-pressed="'+(getTheme()==='light')+'"><span class="theme-swatch theme-light"></span><span>Chiaro</span></button></div>'+preferenceControls(getDesign()==='')+'</section>';
   h+='<h2 class="settings-group">Scuola</h2><section class="card"><h2>Quadrimestri</h2><p class="sub">I voti fino a questa data (compresa) vanno nel 1° quadrimestre, gli altri nel 2°.</p><div class="field"><label for="setCut">Il 1° quadrimestre finisce il</label><input id="setCut" type="date" value="'+esc(store.state.settings.cutoff)+'"></div></section>';
   h+='<section class="card"><h2>Media generale</h2><p class="sub">Come viene calcolato il numero grande in Panoramica.</p>'+
     '<label class="radio"><input type="radio" name="gmode" value="subjects"'+(mode()==='subjects'?' checked':'')+'><span>Media delle medie di materia<small>Come in pagella: ogni materia pesa uguale.</small></span></label>'+

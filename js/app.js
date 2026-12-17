@@ -4,13 +4,13 @@ import {resolveSubject} from './subject-names.js';
 import {FIREBASE_CONFIG, FB_VERSION} from './firebase-config.js';
 import {TYPES, defaultState, normalize, readBackup} from './data.js';
 import {applyPreferences,read,remember} from './preferences.js';
-import {welcome,showPrivacy,privacyKey} from './dialogs.js';
+import {welcome,designNews,showPrivacy,privacyKey} from './dialogs.js';
 import {clipboardImage,duplicateReasons,openScreenshot} from './screenshot.js';
 import {parseGrade} from './calculations.js';
 import {newId, $, esc, f2, cls, todayISO, validDate} from './utils.js';
 import {store} from './store.js';
 import {drawChart, resetCharts} from './charts.js';
-import {setTheme, initTheme} from './theme.js';
+import {setTheme, initTheme, setDesign, initDesign} from './theme.js';
 import {initializeFirebase, isFirebaseReady, signInWithGoogle, signOutCurrentUser, emailAccount, refreshUserData, saveUserData, deleteCurrentAccount, isDeletingAccount, wasDocumentDeletedOnLastAttempt} from './firebase.js';
 import {emptyCard, rowHTML, viewOverview, afterOverview, viewSubject, afterSubject, viewGrades, viewSim, simOut, wiOut, viewSettings, viewReportCard} from './pages.js';
 
@@ -92,6 +92,8 @@ function setLogin(visible) {
     if (privacyRead) initDb();
     else openLoginPrivacy();
   } else {
+    // I grafici sono stati disegnati mentre la pagina era nascosta e hanno bisogno della larghezza vera.
+    requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
     loginPrivacyDialog?.close();
   }
 }
@@ -492,6 +494,7 @@ var actions={
     finally {button.disabled=false;}
   },
   theme:function(button){ setTheme(button.dataset.theme); renderTab(); },
+  design:function(button){ setDesign(button.dataset.design); renderTab(); },
   accountdeleteask:function(){ ui.confirmAccountDelete=true; renderTab(); },
   accountdeleteno:function(){ ui.confirmAccountDelete=false; renderTab(); },
   accountdeleteyes:async function(){
@@ -622,6 +625,7 @@ document.addEventListener('paste',event=>{
 function start(){
   applyPreferences();
   initTheme();
+  initDesign();
   const tab = location.hash.slice(1);
   if (TABS.some(item => item[0] === tab)) ui.tab = tab;
   renderAll();
@@ -629,6 +633,7 @@ function start(){
   const guest=read('guest-mode','no')==='yes';
   setSync(initialState ? 'local' : resume && privacyRead ? 'connecting' : 'signedout');
   setLogin(resume || !guest);
+  if (guest && !resume && read(privacyKey,'')==='ok' && read('welcome','')==='seen') designNews(()=>go('impostazioni'));
 }
 window.addEventListener('hashchange', onHash);
 start();

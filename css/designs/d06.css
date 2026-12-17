@@ -1,0 +1,142 @@
+/* 06 · Terminale ambra
+   Monitor a fosfori ambra con righe di scansione, titoli sul bordo come i riquadri di una TUI, cursore lampeggiante. */
+html[data-design="06"][data-theme]{
+  --field:#0b0803; --shade:#000000cc; --scan:#00000038; --vig:#0009; --t0:#ffb0000f; --t1:#ffb0001a; --glow:#ffb00055; --glow2:#ffb000aa; --glow-s:#ffb000; --bg-hi:#1f1608; --bg-lo:#080502; --opt:#120d05;
+  --bg:#120d05; --surface:transparent; --surface-2:#ffb0001a; --line:#a8700a; --line-soft:#ffb0002e;
+  --fg:#ffbf3d; --fg-2:#e0a02c; --fg-3:#a97a1e;
+  --accent:#ffd37a; --accent-ink:#120d05; --accent-soft:#ffb0001f;
+  --ok:#ffcf5c; --ok-soft:#ffb00022; --warn:#ff9124; --warn-soft:#ff912426; --bad:#ff5a47; --bad-soft:#ff5a4726;
+  --font-display:'VT323','Courier New',monospace; --font-body:'IBM Plex Mono','Consolas','Courier New',monospace;
+  color-scheme:dark;
+}
+/* Di giorno è carta termica da scontrino: inchiostro bruno, niente bagliori. */
+html[data-design="06"][data-theme="light"]{
+  --field:#f8f4e9; --shade:#2a2214aa; --scan:#0000000a; --vig:#00000014; --t0:#1f1a100a; --t1:#1f1a1014; --glow:#0000; --glow2:#0000; --glow-s:#0000; --bg-hi:#f4f0e3; --bg-lo:#e4ddc9; --opt:#f8f4e9;
+  --bg:#ece7d8; --surface-2:#1f1a1014; --line:#7a6f55; --line-soft:#1f1a1033;
+  --fg:#1f1a10; --fg-2:#3d3526; --fg-3:#5f553f;
+  --accent:#7a2e00; --accent-ink:#f8f4e9; --accent-soft:#7a2e001a;
+  --ok:#2f5d1a; --ok-soft:#2f5d1a22; --warn:#8f4300; --warn-soft:#8f430022; --bad:#b3261e; --bad-soft:#b3261e22;
+  color-scheme:light;
+}
+html[data-design="06"] body{
+  font-size:.875rem;line-height:1.55;font-weight:400;text-shadow:0 0 5px var(--glow);caret-color:var(--accent);
+  background:radial-gradient(ellipse at 50% 40%,var(--bg-hi) 0,var(--bg) 62%,var(--bg-lo) 100%);background-attachment:fixed;padding-top:0
+}
+/* Righe di scansione e vignettatura */
+html[data-design="06"] body::after{content:"";position:fixed;inset:0;z-index:40;pointer-events:none;
+  background:repeating-linear-gradient(#0000 0 2px,var(--scan) 2px 3px),radial-gradient(ellipse at center,transparent 60%,var(--vig) 100%)}
+html[data-design="06"] h1,html[data-design="06"] h2,html[data-design="06"] h3{font-weight:400}
+html[data-design="06"] ::selection{background:var(--fg);color:var(--bg);text-shadow:none}
+
+@media(min-width:901px){
+  html[data-design="06"] body{padding-left:210px}
+  html[data-design="06"] .rail{width:210px;padding:24px 16px;gap:26px;background:none;border-right:1px dashed var(--line);overflow:auto}
+  html[data-design="06"] .rail strong{font:400 1.7rem/1 var(--font-display);padding:0;color:var(--accent)}
+  html[data-design="06"] .rail strong::before{content:"$ ";color:var(--fg-3)}
+  html[data-design="06"] .rail .tabs{gap:2px}
+  html[data-design="06"] .rail .tab{background:none;border:0;border-radius:0;color:var(--fg-2);font:500 .9rem var(--font-body);padding:7px 6px;gap:0;min-height:0;text-align:left}
+  html[data-design="06"] .rail .tab::before{content:"  ";width:2ch;height:auto;background:none;border-radius:0;font:inherit;color:var(--accent);display:inline}
+  html[data-design="06"] .rail .tab:hover{background:var(--surface-2);color:var(--accent)}
+  html[data-design="06"] .rail .tab[aria-current="page"]{background:var(--fg);color:var(--bg);text-shadow:none;font-weight:600}
+  html[data-design="06"] .rail .tab[aria-current="page"]::before{content:"> ";background:none;color:var(--bg)}
+}
+@media(max-width:900px){
+  html[data-design="06"] .rail{background:var(--bg);border-radius:0;border-top:1px solid var(--line)}
+  html[data-design="06"] .rail .tab{color:var(--fg-2);font:500 .7rem var(--font-body)}
+  html[data-design="06"] .rail .tab[aria-current="page"]{background:var(--fg);color:var(--bg);text-shadow:none}
+}
+html[data-design="06"] .wrap{padding:0 clamp(12px,3vw,56px) 0 clamp(12px,3vw,40px)}
+html[data-design="06"] .top{padding:26px 0 14px}
+html[data-design="06"] .top .brand h1{font:400 3rem/1 var(--font-display);color:var(--accent)}
+html[data-design="06"] .top .brand h1::before{content:"> ";color:var(--fg-3)}
+html[data-design="06"] .top .brand h1::after{content:"█";margin-left:.15em;animation:cursor 1.1s steps(1) infinite}
+@keyframes cursor{50%{opacity:0}}
+html[data-design="06"] .top .brand p{color:var(--fg-3)}
+html[data-design="06"] .top .brand p::before{content:"# "}
+html[data-design="06"] #sync{background:none;border:0;padding:0;border-radius:0;color:var(--fg-2)}
+
+html[data-design="06"] .btn,html[data-design="06"] .btn-primary,html[data-design="06"] .top-actions .btn-primary,html[data-design="06"] button.lnk{
+  background:none;color:var(--fg);border:1px solid var(--fg);border-radius:0;font:500 .8125rem var(--font-body);padding:8px 14px;min-height:40px;text-decoration:none;text-shadow:inherit
+}
+html[data-design="06"] .btn::before,html[data-design="06"] .btn-primary::before{content:"["}
+html[data-design="06"] .btn::after,html[data-design="06"] .btn-primary::after{content:"]"}
+html[data-design="06"] .btn:hover,html[data-design="06"] button.lnk:hover,html[data-design="06"] .btn-primary:hover{background:var(--fg);color:var(--bg);text-shadow:none;filter:none}
+html[data-design="06"] .btn-primary,html[data-design="06"] .top-actions .btn-primary{background:var(--surface-2);border-color:var(--accent);color:var(--accent)}
+html[data-design="06"] button.lnk{min-height:30px;padding:2px 9px;font-size:.75rem;border-color:var(--line)}
+html[data-design="06"] button.lnk::before,html[data-design="06"] button.lnk::after{content:none}
+html[data-design="06"] button.lnk.bad,html[data-design="06"] .btn-danger{color:var(--bad);border-color:var(--bad)}
+
+html[data-design="06"] .card,html[data-design="06"] .panel{position:relative;background:none;border:1px solid var(--line);border-radius:0;box-shadow:none;padding:24px 20px 18px}
+html[data-design="06"] .panel{border-color:var(--accent)}
+html[data-design="06"] .card>h2:first-child{position:absolute;top:-.72em;left:14px;margin:0;padding:0 8px;background:var(--bg);font:400 1.55rem/1.1 var(--font-display);color:var(--accent)}
+html[data-design="06"] .card h2{font:400 1.55rem/1.1 var(--font-display);color:var(--accent)}
+html[data-design="06"] .card .sub{margin-top:6px}
+html[data-design="06"] .eyebrow{text-transform:none;letter-spacing:0;font-size:.8125rem;color:var(--fg-3)}
+html[data-design="06"] .eyebrow::before{content:"// "}
+html[data-design="06"] .sub{color:var(--fg-3);font-size:.78rem}
+html[data-design="06"] .overview{gap:26px 22px}
+html[data-design="06"] .stack>*+*{margin-top:0}
+
+html[data-design="06"] input[type=text],html[data-design="06"] input[type=number],html[data-design="06"] input[type=date],html[data-design="06"] select{
+  background:var(--field);border:1px solid var(--line);border-radius:0;font:400 .9375rem var(--font-body);color:var(--accent);padding:8px 10px}
+html[data-design="06"] input:focus,html[data-design="06"] select:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 0 12px var(--glow)}
+html[data-design="06"] select option{background:var(--opt);color:var(--fg)}
+html[data-design="06"] label,html[data-design="06"] .lab{font-size:.75rem;color:var(--fg-2)}
+html[data-design="06"] .key{background:none;border:1px solid var(--line);border-radius:0;color:var(--fg);font:600 .875rem var(--font-body)}
+html[data-design="06"] .key:hover{background:var(--fg);color:var(--bg)}
+
+html[data-design="06"] .bar{background:none;backdrop-filter:none;border-bottom:0;position:static;padding:0;margin-bottom:22px}
+html[data-design="06"] .seg{gap:6px;margin:0}
+html[data-design="06"] .seg button,html[data-design="06"] .chip{background:none;border:1px solid var(--line);border-radius:0;color:var(--fg-2);font:500 .8125rem var(--font-body);padding:6px 12px;text-shadow:inherit}
+html[data-design="06"] .seg button[aria-pressed="true"],html[data-design="06"] .chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg);text-shadow:none}
+html[data-design="06"] .chip b,html[data-design="06"] .chip[aria-pressed="true"] b{color:inherit}
+
+html[data-design="06"] .dial{text-align:center}
+html[data-design="06"] .meter rect{filter:drop-shadow(0 0 4px var(--glow2))}
+html[data-design="06"] .meter strong{font:400 clamp(4rem,8vw,5.6rem)/1 var(--font-display);letter-spacing:0;color:var(--accent);text-shadow:0 0 12px var(--glow2)}
+html[data-design="06"] .pill{border:1px solid currentColor;border-radius:0;background:none;font:500 .9rem var(--font-body);min-width:46px}
+html[data-design="06"] .pill::before{content:"["} html[data-design="06"] .pill::after{content:"]"}
+html[data-design="06"] .pill.bad::before{content:"!"} html[data-design="06"] .pill.bad::after{content:"!"}
+html[data-design="06"] .s-avg{font:400 1.7rem/1 var(--font-display)}
+html[data-design="06"] .subj{grid-template-columns:minmax(120px,1.1fr) minmax(0,2fr) 70px}
+html[data-design="06"] .tag{border:1px dashed var(--line);border-radius:0;color:var(--fg-2)}
+html[data-design="06"] .track{height:10px;background:none;border-radius:0;overflow:hidden;
+  -webkit-mask-image:repeating-linear-gradient(90deg,#000 0 6px,transparent 6px 8px);mask-image:repeating-linear-gradient(90deg,#000 0 6px,transparent 6px 8px)}
+html[data-design="06"] .track{background:var(--t1)}
+html[data-design="06"] .fill{border-radius:0;height:100%}
+html[data-design="06"] .fill.ok{background:var(--ok)} html[data-design="06"] .fill.warn{background:var(--warn)} html[data-design="06"] .fill.bad{background:var(--bad)}
+html[data-design="06"] .mark6{display:none}
+html[data-design="06"] .subj,html[data-design="06"] .row,html[data-design="06"] .srow,html[data-design="06"] .report-row{border-top:1px dashed var(--line-soft)}
+html[data-design="06"] .subj:hover{background:var(--surface-2)}
+html[data-design="06"] .stat,html[data-design="06"] .sim,html[data-design="06"] .report-summary-item,html[data-design="06"] .wi div{background:none;border:1px solid var(--line);border-radius:0}
+html[data-design="06"] .stat b,html[data-design="06"] .sim b,html[data-design="06"] .report-summary-item strong,html[data-design="06"] .report-cell strong{font-family:var(--font-display);font-weight:400}
+html[data-design="06"] .stat b{font-size:2rem} html[data-design="06"] .sim b{font-size:3rem} html[data-design="06"] .report-summary-item strong{font-size:2.3rem} html[data-design="06"] .report-cell strong{font-size:1.5rem}
+html[data-design="06"] .report-head{color:var(--accent)}
+
+html[data-design="06"] .grid{stroke:var(--line-soft);stroke-dasharray:2 4}
+html[data-design="06"] .axis-t,html[data-design="06"] .suff-t{font:400 10px var(--font-body);fill:var(--fg-3)}
+html[data-design="06"] .ln{stroke:var(--accent);stroke-width:2;filter:drop-shadow(0 0 4px var(--glow-s))}
+html[data-design="06"] .ar{fill:var(--t1)}
+html[data-design="06"] .suff{stroke:var(--bad);opacity:.8}
+html[data-design="06"] .endv{font:400 18px var(--font-display);fill:var(--accent)}
+html[data-design="06"] .dot{stroke:var(--bg)}
+html[data-design="06"] .dot-ok{fill:var(--ok)}
+html[data-design="06"] .chart-callout,html[data-design="06"] .chart-annotation{background:none;border:1px dashed var(--line);border-radius:0}
+html[data-design="06"] .chart-callout-value strong{color:var(--accent)}
+html[data-design="06"] .tip{background:var(--bg);border:1px solid var(--accent);border-radius:0;box-shadow:0 0 14px var(--glow)}
+html[data-design="06"] .demo,html[data-design="06"] .android-offer{background:none;border:1px dashed var(--warn);border-radius:0}
+html[data-design="06"] .demo b{color:var(--warn)}
+html[data-design="06"] .toast{background:var(--fg);color:var(--bg);border-radius:0;text-shadow:none}
+html[data-design="06"] dialog{background:var(--bg);border:1px solid var(--accent);border-radius:0;box-shadow:0 0 30px var(--glow);text-shadow:inherit}
+html[data-design="06"] dialog::backdrop{background:var(--shade)}
+html[data-design="06"] .settings-group{font:400 2rem var(--font-display);color:var(--accent)}
+html[data-design="06"] .theme-option{border:1px solid var(--line);border-radius:0;background:none}
+html[data-design="06"] .danger-zone{border-color:var(--bad)}
+
+html[data-design="06"] .top .brand h1::after{animation:cursor 1.1s steps(1) infinite}
+@media(prefers-reduced-motion:reduce){html[data-design="06"] .top .brand h1::after{animation:none}}
+html[data-design="06"][data-theme="light"] body{text-shadow:none}
+html[data-design="06"] dialog h2{font:400 2rem/1 var(--font-display);color:var(--accent)}
+html[data-design="06"] dialog a{color:var(--accent)}
+html[data-design="06"] .meter rect{filter:none}
+html[data-design="06"][data-theme="dark"] .meter rect{filter:drop-shadow(0 0 4px var(--glow2))}
