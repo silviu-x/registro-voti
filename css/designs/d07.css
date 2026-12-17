@@ -131,7 +131,7 @@ html[data-design="07"] .theme-option{border:1px solid var(--gel-b);border-radius
 html[data-design="07"] .danger-zone{border-color:#f0a0a8}
 html[data-design="07"] .recent-rows{padding-right:4px}
 
-html[data-design="07"] .top .brand h1,html[data-design="07"] .settings-group{color:#fff}
+html[data-design="07"] .top .brand h1{color:#fff}
 html[data-design="07"] dialog,html[data-design="07"] dialog p,html[data-design="07"] dialog li{color:var(--fg)}
 html[data-design="07"] dialog h2{font:600 1.5rem/1.1 var(--font-display);color:var(--fg)}
 html[data-design="07"] .pill{color:inherit}
@@ -140,3 +140,14 @@ html[data-design="07"][data-theme="dark"] .ln{stroke:#6cc8ff}
 html[data-design="07"][data-theme="dark"] .ar{fill:#6cc8ff26}
 html[data-design="07"][data-theme="dark"] .grid{stroke:#8aa8ff33}
 html[data-design="07"] .subj:hover{background:var(--wb0)}
+
+html[data-design="07"] .design-option{border-radius:20px;padding:12px 14px;align-items:flex-start;text-align:left}
+html[data-design="07"] .settings-group{color:var(--fg);text-shadow:0 1px 0 #ffffffaa}
+html[data-design="07"][data-theme="dark"] .settings-group{color:#fff;text-shadow:0 2px 8px #0008}
+/* Con testo grande o su schermi stretti i bottoni vanno a capo: un raggio fisso evita che il testo tocchi le curve. */
+html[data-design="07"] .btn,html[data-design="07"] .btn-primary,html[data-design="07"] .top-actions .btn-primary,html[data-design="07"] button.lnk,html[data-design="07"] .chip,html[data-design="07"] .seg button,html[data-design="07"] .theme-option,html[data-design="07"] .tag,html[data-design="07"] .pill{border-radius:22px}
+html[data-design="07"] .seg{border-radius:26px}
+html[data-design="07"] .btn,html[data-design="07"] .btn-primary,html[data-design="07"] .chip,html[data-design="07"] .theme-option{padding-left:max(14px,.9em);padding-right:max(14px,.9em)}
+@media(max-width:900px){
+  html[data-design="07"] .rail .tab{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}

@@ -146,3 +146,14 @@ html[data-design="08"] .dial .eyebrow{text-align:left}
 html[data-design="08"] dialog h2{font:600 1.6rem/1.1 var(--font-display);letter-spacing:-.03em}
 html[data-design="08"] dialog,html[data-design="08"] .stat,html[data-design="08"] .sim{color:var(--fg)}
 html[data-design="08"] .android-offer button,html[data-design="08"] .demo{color:var(--fg)}
+
+html[data-design="08"] .design-option{border-radius:20px;padding:12px 14px;align-items:flex-start;text-align:left}
+/* Con testo grande o su schermi stretti i bottoni vanno a capo: un raggio fisso evita che il testo tocchi le curve. */
+html[data-design="08"] .btn,html[data-design="08"] .btn-primary,html[data-design="08"] .top-actions .btn-primary,html[data-design="08"] button.lnk,html[data-design="08"] .chip,html[data-design="08"] .seg button,html[data-design="08"] .theme-option,html[data-design="08"] .tag,html[data-design="08"] .pill{border-radius:22px}
+html[data-design="08"] .seg{border-radius:26px}
+html[data-design="08"] .btn,html[data-design="08"] .btn-primary,html[data-design="08"] .chip,html[data-design="08"] .theme-option{padding-left:max(14px,.9em);padding-right:max(14px,.9em)}
+@media(max-width:900px){
+  html[data-design="08"] .rail .tabs{display:flex;gap:2px}
+  html[data-design="08"] .rail .tab{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;padding-left:1px;padding-right:1px}
+  html[data-design="08"] .rail .tab[aria-current="page"]{font-weight:500}
+}
