@@ -9,6 +9,9 @@ export function applyPreferences(key,value){
   document.documentElement.style.setProperty('--steel',end);
   document.documentElement.style.fontSize=(100*(sizes[read('size','standard')]||sizes.standard)[1])+'%';
 }
+export function soundControls(){
+  return '<div class="field"><label for="sound">Suoni dei pulsanti</label><select id="sound"><option value="off" '+(read('sound','off')==='off'?'selected':'')+'>Spenti</option><option value="on" '+(read('sound','off')==='on'?'selected':'')+'>Accesi</option></select></div><div class="field"><label for="volume">Volume dei suoni</label><input id="volume" type="range" min="0" max="100" step="5" value="'+read('volume','60')+'"></div>';
+}
 export function preferenceControls(classic){
   return [['palette','Gradiente',palettes,'oceano'],['size','Dimensione testo',sizes,'standard']].filter(([id])=>classic||id!=='palette').map(([id,label,options,fallback])=>
     '<div class="field"><label for="'+id+'">'+label+'</label><select id="'+id+'">'+Object.entries(options).map(([key,[name]])=>'<option value="'+key+'" '+(key===read(id,fallback)?'selected':'')+'>'+name+'</option>').join('')+'</select></div>').join('');
