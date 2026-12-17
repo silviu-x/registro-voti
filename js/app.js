@@ -11,6 +11,7 @@ import {newId, $, esc, f2, cls, todayISO, validDate} from './utils.js';
 import {store} from './store.js';
 import {drawChart, resetCharts} from './charts.js';
 import {setTheme, initTheme, setDesign, initDesign} from './theme.js';
+import {initSounds, play as playSound} from './sounds.js';
 import {initializeFirebase, isFirebaseReady, signInWithGoogle, signOutCurrentUser, emailAccount, refreshUserData, saveUserData, deleteCurrentAccount, isDeletingAccount, wasDocumentDeletedOnLastAttempt} from './firebase.js';
 import {emptyCard, rowHTML, viewOverview, afterOverview, viewSubject, afterSubject, viewGrades, viewSim, simOut, wiOut, viewSettings, viewReportCard} from './pages.js';
 
@@ -585,6 +586,7 @@ document.addEventListener('submit',function(e){ if(e.target.id==='gradeForm'){ e
 document.addEventListener('change',function(e){
   var id=e.target.id, v=e.target.value;
   if(id==='palette'||id==='size'){applyPreferences(id,v);return;}
+  if(id==='sound'||id==='volume'){remember(id,v);playSound(id==='sound'&&v==='off'?'toggle':'click',true);return;}
   if(id==='impFile'){
     var fl=e.target.files&&e.target.files[0]; if(!fl) return;
     if(fl.size > 2 * 1024 * 1024){ toast('Il file supera il limite di 2 MiB.'); e.target.value=''; return; }
@@ -626,6 +628,7 @@ function start(){
   applyPreferences();
   initTheme();
   initDesign();
+  initSounds();
   const tab = location.hash.slice(1);
   if (TABS.some(item => item[0] === tab)) ui.tab = tab;
   renderAll();
